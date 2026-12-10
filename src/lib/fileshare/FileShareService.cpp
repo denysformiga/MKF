@@ -448,6 +448,11 @@ void FileShareService::pasteFiles(const std::shared_ptr<ReceiveJob> &job, const 
   m_clipboardCount = m_ownClipboardCount;
   platform::sendPaste(target);
 
+  // Windows moves the files out of the staging folder: drop it once it is empty
+  // (rmdir never removes a folder that still has files, e.g. on macOS which copies)
+  const QString stagingDir = job->stagingDir;
+  QTimer::singleShot(60000, this, [stagingDir] { QDir().rmdir(stagingDir); });
+
   const qint64 total = job->bytesTotal;
   const QString title = paths.size() == 1 ? QStringLiteral("“%1” colado").arg(QFileInfo(paths.first()).fileName())
                                           : QStringLiteral("%1 itens colados").arg(paths.size());
