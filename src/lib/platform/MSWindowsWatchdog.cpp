@@ -37,9 +37,8 @@ HANDLE openProcessForKill(const PROCESSENTRY32 &entry)
   if (entry.th32ProcessID == 0)
     return nullptr;
 
-  if (_wcsicmp(entry.szExeFile, L"deskflow-client.exe") != 0 && //
-      _wcsicmp(entry.szExeFile, L"deskflow-server.exe") != 0 && //
-      _wcsicmp(entry.szExeFile, L"deskflow-core.exe") != 0) {
+  static const std::wstring coreExe(kCoreBinName, kCoreBinName + std::char_traits<char>::length(kCoreBinName));
+  if (_wcsicmp(entry.szExeFile, coreExe.c_str()) != 0) {
     return nullptr;
   }
 

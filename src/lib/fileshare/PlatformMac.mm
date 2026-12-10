@@ -129,7 +129,7 @@ void init(PasteRequestHandler handler)
       kCGSessionEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, mask, tapCallback, nullptr
   );
   if (g_tap == nullptr) {
-    LOG_WARN("file share: cannot watch the paste shortcut, check the Accessibility permission of Deskflow");
+    LOG_WARN("file share: cannot watch the paste shortcut, check the Accessibility permission of KMF");
     return;
   }
   g_source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, g_tap, 0);
@@ -207,7 +207,7 @@ void sendPaste(const PasteTarget &)
 QString stagingRoot()
 {
   return QDir::cleanPath(
-      QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/Deskflow/incoming")
+      QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/KMF/incoming")
   );
 }
 

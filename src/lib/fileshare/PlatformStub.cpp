@@ -43,7 +43,7 @@ void sendPaste(const PasteTarget &)
 
 QString stagingRoot()
 {
-  return QDir::tempPath() + QStringLiteral("/deskflow-incoming");
+  return QDir::tempPath() + QStringLiteral("/kmf-incoming");
 }
 
 QString pasteShortcutText()

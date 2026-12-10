@@ -1,8 +1,26 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/deskflow/deskflow-artwork/blob/main/logo/deskflow-logo-dark-200px.png?raw=true">
-  <source media="(prefers-color-scheme: light)" srcset="https://github.com/deskflow/deskflow-artwork/blob/main/logo/deskflow-logo-light-200px.png?raw=true">
-  <img alt="Deskflow" src="https://github.com/user-attachments/assets/f005b958-24df-4f4a-9bfd-4f834dae59d6">
-</picture>
+# KMF
+
+**KMF** is a fork of [Deskflow](https://github.com/deskflow/deskflow) 1.27 that
+adds copy and paste of files between computers: copy files in Explorer or
+Finder, then paste them on the other computer with Ctrl+V / Cmd+V. Files go
+directly over the local network, encrypted with Deskflow's TLS certificates,
+and interrupted transfers resume.
+
+Changes from Deskflow:
+
+- `src/lib/fileshare`: the file copy and paste module (new).
+- Renamed to KMF (name, icons, installer, settings folders) so it installs
+  next to Deskflow instead of replacing it.
+- The update check is off, since it would offer the official Deskflow.
+
+KMF is not made or endorsed by the Deskflow developers. Deskflow and KMF are
+licensed under the GPL 2.0 with the OpenSSL exception, see [LICENSE](../LICENSE).
+Installers are built by GitHub Actions and published under Releases.
+
+The rest of this file is the original Deskflow README.
+
+---
+
 
 **Deskflow** is a free and open source keyboard and mouse sharing app.
 Use the keyboard, mouse, or trackpad of one computer to control nearby computers,

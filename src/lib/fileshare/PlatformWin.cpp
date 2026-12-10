@@ -140,14 +140,14 @@ void init(PasteRequestHandler handler)
 {
   g_handler = std::move(handler);
   // clipboard writes need an owner window, and it receives the clipboard change notifications
-  static const wchar_t *const className = L"DeskflowFileShareWindow";
+  static const wchar_t *const className = L"KMFFileShareWindow";
   WNDCLASSW windowClass{};
   windowClass.lpfnWndProc = &windowProc;
   windowClass.hInstance = GetModuleHandleW(nullptr);
   windowClass.lpszClassName = className;
   RegisterClassW(&windowClass);
   g_window = CreateWindowExW(
-      0, className, L"DeskflowFileShare", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, windowClass.hInstance, nullptr
+      0, className, L"KMFFileShare", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, windowClass.hInstance, nullptr
   );
   if (g_window == nullptr) {
     LOG_WARN("file share: could not create the clipboard window, error %lu", GetLastError());
@@ -451,9 +451,9 @@ QString stagingRoot()
     CoTaskMemFree(path);
   }
   if (localAppData.isEmpty())
-    return QDir::tempPath() + QStringLiteral("/Deskflow/incoming");
+    return QDir::tempPath() + QStringLiteral("/KMF/incoming");
 
-  cached = QDir::cleanPath(QDir::fromNativeSeparators(localAppData) + QStringLiteral("/Deskflow/incoming"));
+  cached = QDir::cleanPath(QDir::fromNativeSeparators(localAppData) + QStringLiteral("/KMF/incoming"));
   return cached;
 }
 

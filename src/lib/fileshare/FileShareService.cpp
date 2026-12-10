@@ -116,7 +116,7 @@ void FileShareService::start()
     m_tls.checkPeer = true;
   }
   if (!m_tls.enabled) {
-    LOG_WARN("file share: TLS is disabled in Deskflow, files will be sent without encryption");
+    LOG_WARN("file share: TLS is disabled, files will be sent without encryption");
   }
 
   m_popup = new ProgressPopup();

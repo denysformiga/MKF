@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="ru_RU" sourcelanguage="en_US">
+<TS version="2.1" language="ko_KR" sourcelanguage="en_US">
 <context>
     <name>AboutDialog</name>
     <message>
         <source>About Deskflow</source>
-        <translation>О Deskflow</translation>
+        <translation>Deskflow 정보</translation>
     </message>
     <message>
         <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
@@ -17,15 +17,15 @@ p, li { white-space: pre-wrap; }
 &lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
 p, li { white-space: pre-wrap; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Ubuntu&apos;; font-size:10pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;https://www.gnu.org/licenses/old-licenses/gpl-2.0.html&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#508ed8;&quot;&gt;Лицензия: GNU GPL версии 2&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;https://www.gnu.org/licenses/old-licenses/gpl-2.0.html&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#508ed8;&quot;&gt;라이선스: GNU GPL 버전 2&lt;/a&gt;&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Version: </source>
-        <translation>Версия: </translation>
+        <translation>버전: </translation>
     </message>
     <message>
         <source>Copy version info</source>
-        <translation>Скопировать сведения о версии</translation>
+        <translation>버전 정보 복사</translation>
     </message>
     <message>
         <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
@@ -37,160 +37,164 @@ p, li { white-space: pre-wrap; }
 &lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
 p, li { white-space: pre-wrap; }
 &lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Ubuntu&apos;; font-size:10pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;https://github.com/deskflow/deskflow/graphs/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#508ed8;&quot;&gt;Авторы кода&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;https://github.com/deskflow/deskflow/graphs/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#508ed8;&quot;&gt;코드 기여자&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Icons from &lt;a href=&quot;https://develop.kde.org/frameworks/breeze-icons/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#007af4;&quot;&gt;KDE Breeze&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Иконки &lt;a href=&quot;https://develop.kde.org/frameworks/breeze-icons/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#007af4;&quot;&gt;KDE Breeze&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;아이콘 제공: &lt;a href=&quot;https://develop.kde.org/frameworks/breeze-icons/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#007af4;&quot;&gt;KDE Breeze&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Important Developers</source>
-        <translation>Ключевые разработчики</translation>
+        <translation>주요 개발자</translation>
     </message>
     <message>
         <source>&amp;Close</source>
-        <translation>&amp;Закрыть</translation>
+        <translation>닫기(&amp;C)</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ActionDialog</name>
     <message>
         <source>Configure Action</source>
-        <translation>Настроить действие</translation>
+        <translation>동작 설정</translation>
     </message>
     <message>
         <source>When the hotkey is pressed</source>
-        <translation>При нажатии горячей клавиши</translation>
+        <translation>단축키를 눌렀을 때</translation>
     </message>
     <message>
         <source>When the hotkey is released</source>
-        <translation>При отпускании горячей клавиши</translation>
+        <translation>단축키를 뗐을 때</translation>
     </message>
     <message>
         <source>Press key(s)</source>
-        <translation>Нажать клавишу(и)</translation>
+        <translation>키 누르기</translation>
     </message>
     <message>
         <source>Release key(s)</source>
-        <translation>Отпустить клавишу(и)</translation>
+        <translation>키 떼기</translation>
     </message>
     <message>
         <source>Press and release key(s)</source>
-        <translation>Нажать и отпустить клавишу(и)</translation>
+        <translation>키 누르고 떼기</translation>
     </message>
     <message>
         <source>Switch to a computer</source>
-        <translation>Переключиться на компьютер</translation>
+        <translation>지정한 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Switch in a direction</source>
-        <translation>Перейти в направлении</translation>
+        <translation>지정한 방향으로 전환</translation>
     </message>
     <message>
         <source>Switch to next computer</source>
-        <translation>Переключиться на следующий компьютер</translation>
+        <translation>다음 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Modify the cursor lock</source>
-        <translation>Изменить блокировку курсора</translation>
+        <translation>커서 잠금 변경</translation>
     </message>
     <message>
         <source>Restart the server</source>
-        <translation>Перезапустить сервер</translation>
+        <translation>서버 재시작</translation>
     </message>
     <message>
         <source>Switch to the computer on the left</source>
-        <translation>Переключиться на компьютер слева</translation>
+        <translation>왼쪽 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Switch to the computer on the right</source>
-        <translation>Переключиться на компьютер справа</translation>
+        <translation>오른쪽 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Switch to the computer above</source>
-        <translation>Переключиться на компьютер выше</translation>
+        <translation>위쪽 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Switch to the computer below</source>
-        <translation>Переключиться на компьютер ниже</translation>
+        <translation>아래쪽 컴퓨터로 전환</translation>
     </message>
     <message>
         <source>Toggle the cursor lock</source>
-        <translation>Переключить блокировку курсора</translation>
+        <translation>커서 잠금 토글</translation>
     </message>
     <message>
         <source>Enable the cursor lock</source>
-        <translation>Включить блокировку курсора</translation>
+        <translation>커서 잠금 사용</translation>
     </message>
     <message>
         <source>Disable the cursor lock</source>
-        <translation>Выключить блокировку курсора</translation>
+        <translation>커서 잠금 해제</translation>
     </message>
     <message>
         <source>Computers to receive this event</source>
-        <translation>Компьютеры, получающие это событие</translation>
+        <translation>이 이벤트를 받을 컴퓨터</translation>
     </message>
     <message>
         <source>Switch to %1</source>
-        <translation>Переключиться на %1</translation>
+        <translation>%1(으)로 전환</translation>
     </message>
 </context>
 <context>
     <name>ClientConfigDialog</name>
     <message>
         <source>Client Configuration</source>
-        <translation type="unfinished">Конфигурация клиента</translation>
+        <translation type="unfinished">클라이언트 구성</translation>
     </message>
     <message>
         <source>Use server&apos;s keyboard language on this computer</source>
-        <translation type="unfinished">Использовать язык клавиатуры сервера на этом компьютере</translation>
+        <translation type="unfinished">이 컴퓨터에서 서버의 키보드 언어 사용</translation>
     </message>
     <message>
         <source>Scroll Modifiers</source>
-        <translation type="unfinished">Модификаторы прокрутки</translation>
+        <translation>스크롤 제어자</translation>
     </message>
     <message>
         <source>Invert</source>
-        <translation type="unfinished">Инвертировать</translation>
+        <translation>반전</translation>
     </message>
     <message>
         <source>Horizontal Scroll</source>
-        <translation type="unfinished">Горизонтальная прокрутка</translation>
+        <translation type="unfinished">가로 스크롤</translation>
     </message>
     <message>
         <source>Vertical Scroll</source>
-        <translation type="unfinished">Вертикальная прокрутка</translation>
+        <translation type="unfinished">세로 스크롤</translation>
     </message>
     <message>
         <source>Scale</source>
-        <translation type="unfinished">Шкала</translation>
+        <translation type="unfinished">규모</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Allow the client to slow the rate it attempts to reconnect to the server when connections attempts are failing. The delay between connection attempts will  start at 1 second intervals and can be a maxium of 5 minutes between connection attempts.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Позволить клиенту замедлять частоту попыток повторного подключения к серверу в случае неудачных попыток соединения. Интервал между попытками подключения будет начинаться с 1 секунды и может достигать максимума в 5 минут.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;연결 시도가 실패할 경우, 클라이언트가 서버 재연결 시도 주기를 늦추도록 허용합니다. 연결 시도 간 지연 시간은 1초 간격으로 시작되며, 최대 5분까지 늘어날 수 있습니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Use dynamic reconnection time based on connection attempts</source>
-        <translation type="unfinished">Использовать динамическое время переподключения в зависимости от попыток подключения</translation>
+        <translation type="unfinished">연결 시도 횟수에 따라 동적 재연결 시간을 사용합니다</translation>
     </message>
 </context>
 <context>
     <name>ComputerSettingsDialog</name>
     <message>
         <source>Computer settings</source>
-        <translation type="unfinished">Настройки компьютера</translation>
+        <translation type="unfinished">컴퓨터 설정</translation>
     </message>
     <message>
         <source>Computer Info</source>
-        <translation type="unfinished">Информация о компьютере</translation>
+        <translation type="unfinished">컴퓨터 정보</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished">Имя</translation>
+        <translation type="unfinished">이름</translation>
     </message>
     <message>
         <source>Modifier Keys</source>
-        <translation type="unfinished">Клавиши-модификаторы</translation>
+        <translation type="unfinished">수정 키</translation>
     </message>
     <message>
         <source>M&amp;eta</source>
@@ -234,7 +238,7 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished">Нет</translation>
+        <translation type="unfinished">없음</translation>
     </message>
     <message>
         <source>&amp;Shift</source>
@@ -246,337 +250,337 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>Dead Corners</source>
-        <translation type="unfinished">Мертвые зоны в углах</translation>
+        <translation type="unfinished">화면 걸림 방지</translation>
     </message>
     <message>
         <source>Top Left</source>
-        <translation type="unfinished">Сверху слева</translation>
+        <translation type="unfinished">왼쪽 위</translation>
     </message>
     <message>
         <source>Top Right</source>
-        <translation type="unfinished">Сверху справа</translation>
+        <translation type="unfinished">오른쪽 위</translation>
     </message>
     <message>
         <source>Corner si&amp;ze</source>
-        <translation type="unfinished">Разм&amp;ер угла</translation>
+        <translation type="unfinished">모서리 크기(&amp;Z)</translation>
     </message>
     <message>
         <source>Bottom Left</source>
-        <translation type="unfinished">Снизу слева</translation>
+        <translation type="unfinished">왼쪽 아래</translation>
     </message>
     <message>
         <source>Bottom Right</source>
-        <translation type="unfinished">Снизу справа</translation>
+        <translation type="unfinished">오른쪽 아래</translation>
     </message>
     <message>
         <source>Fixes</source>
-        <translation type="unfinished">Исправления</translation>
+        <translation type="unfinished">수정</translation>
     </message>
     <message>
         <source>SCROLL LOCK key</source>
-        <translation type="unfinished">Клавиша SCROLL LOCK</translation>
+        <translation type="unfinished">SCROLL LOCK 키</translation>
     </message>
     <message>
         <source>CAPS LOCK key</source>
-        <translation type="unfinished">Клавиша CAPS LOCK</translation>
+        <translation type="unfinished">CAPS LOCK 키</translation>
     </message>
     <message>
         <source>NUM LOCK key</source>
-        <translation type="unfinished">Клавиша NUM LOCK</translation>
+        <translation type="unfinished">NUM LOCK 키</translation>
     </message>
     <message>
         <source>XTest for Xinerama</source>
-        <translation type="unfinished">XTest для Xinerama</translation>
+        <translation type="unfinished">Xinerama용 XTest</translation>
     </message>
     <message>
         <source>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</source>
-        <translation type="unfinished">Только для систем X11: если эта функция включена, клиент не будет автоматически передавать фокус своему активному окну сразу после переключения на этот клиент. Это помогает предотвратить нежелательный перехват фокуса в некоторых конфигурациях X11.</translation>
+        <translation type="unfinished">X11 환경에서만 적용됩니다. 이 기능을 활성화하면 클라이언트가 활성화(전환)되는 즉시 해당 창으로 포커스가 이동하지 않습니다. 이를 통해 일부 X11 설정에서 발생할 수 있는 원치 않는 포커스 탈취(focus stealing) 문제를 방지할 수 있습니다.</translation>
     </message>
     <message>
         <source>Weaken X11 Focus</source>
-        <translation type="unfinished">Ослабить фокус X11</translation>
+        <translation type="unfinished">X11 포커스 약화</translation>
     </message>
     <message>
         <source>Aliases</source>
-        <translation type="unfinished">Псевдонимы</translation>
+        <translation type="unfinished">별칭</translation>
     </message>
     <message>
         <source>&amp;Add</source>
-        <translation type="unfinished">&amp;Добавить</translation>
+        <translation type="unfinished">추가(&amp;A)</translation>
     </message>
     <message>
         <source>&amp;Remove</source>
-        <translation type="unfinished">&amp;Удалить</translation>
+        <translation type="unfinished">삭제(&amp;R)</translation>
     </message>
     <message>
         <source>Computer name is empty</source>
-        <translation type="unfinished">Имя компьютера не указано</translation>
+        <translation type="unfinished">컴퓨터 이름이 비어 있습니다.</translation>
     </message>
     <message>
         <source>The computer name cannot be empty. Please either fill in a name or cancel the dialog.</source>
-        <translation type="unfinished">Имя компьютера не может быть пустым. Введите имя или отмените диалог.</translation>
+        <translation type="unfinished">컴퓨터 이름을 비워둘 수 없습니다. 이름을 입력하거나 대화 상자를 취소하십시오.</translation>
     </message>
     <message>
         <source>Computer name matches alias</source>
-        <translation type="unfinished">Имя компьютера совпадает с псевдонимом</translation>
+        <translation type="unfinished">컴퓨터 이름이 별칭과 일치합니다.</translation>
     </message>
     <message>
         <source>The computer name cannot be the same as an alias. Please either remove the alias or change the computer name.</source>
-        <translation type="unfinished">Имя компьютера не может совпадать с псевдонимом. Удалите псевдоним или измените имя компьютера.</translation>
+        <translation type="unfinished">컴퓨터 이름은 별칭과 같을 수 없습니다. 별칭을 제거하거나 컴퓨터 이름을 변경하십시오.</translation>
     </message>
 </context>
 <context>
     <name>ComputerSetupModel</name>
     <message>
         <source>&lt;center&gt;Computer: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Double click to edit settings&lt;br&gt;Drag computer to the trashcan to remove it</source>
-        <translation type="unfinished">&lt;center&gt;Компьютер: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Дважды щелкните, чтобы изменить настройки&lt;br&gt;Перетащите компьютер в корзину, чтобы удалить его</translation>
+        <translation type="unfinished">&lt;center&gt;컴퓨터: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;설정을 편집하려면 두 번 클릭하세요&lt;br&gt;컴퓨터를 휴지통으로 드래그하여 제거하세요</translation>
     </message>
 </context>
 <context>
     <name>FingerprintDialog</name>
     <message>
         <source>Local Fingerprints</source>
-        <translation>Локальные отпечатки</translation>
+        <translation>로컬 핑거프린팅</translation>
     </message>
     <message>
         <source>Local computer&apos;s fingerprint</source>
-        <translation>Отпечаток локального компьютера</translation>
+        <translation>이 컴퓨터의 핑거프린팅</translation>
     </message>
     <message>
         <source>Compare the fingerprints in this dialog to those on the %1.
 Only connect if they match!</source>
-        <translation>Сравните отпечатки в этом окне с отпечатками на %1. 
-Подключайтесь только в случае их совпадения!</translation>
+        <translation>이 대화상자에 표시된 핑거프린팅을 %1의 핑거프린팅과 비교하세요.
+일치할 때만 연결하세요!</translation>
     </message>
     <message>
         <source>New client connecting</source>
-        <translation>Подключение нового клиента</translation>
+        <translation>새 클라이언트 연결</translation>
     </message>
     <message>
         <source>client</source>
-        <translation>клиент</translation>
+        <translation>클라이언트</translation>
     </message>
     <message>
         <source>
 Trust client and allow connection?
 </source>
         <translation>
-Доверять клиенту и разрешить подключение?
+클라이언트를 신뢰하고 연결을 허용할까요?
 </translation>
     </message>
     <message>
         <source>Connecting to a new server</source>
-        <translation>Подключение к новому серверу</translation>
+        <translation>새 서버에 연결 중</translation>
     </message>
     <message>
         <source>server</source>
-        <translation>сервер</translation>
+        <translation>서버</translation>
     </message>
     <message>
         <source>
 Do you want to connect to the server?
 </source>
         <translation>
-Вы хотите подключиться к серверу?
+이 서버에 연결할까요?
 </translation>
     </message>
     <message>
         <source>Server Fingerprint</source>
-        <translation>Отпечаток сервера</translation>
+        <translation>서버 핑거프린팅</translation>
     </message>
     <message>
         <source>Client Fingerprint</source>
-        <translation>Отпечаток клиента</translation>
+        <translation>클라이언트 핑거프린팅</translation>
     </message>
     <message>
         <source>Show image</source>
-        <translation>Показать изображение</translation>
+        <translation>이미지로 보기</translation>
     </message>
     <message>
         <source>Show hash</source>
-        <translation>Показать хэш</translation>
+        <translation>해시로 보기</translation>
     </message>
     <message>
         <source>Display the fingerprint as an image</source>
-        <translation>Показать отпечаток как изображение</translation>
+        <translation>핑거프린팅을 이미지로 표시</translation>
     </message>
     <message>
         <source>Display the fingerprint as a hash</source>
-        <translation>Показать отпечаток как хэш</translation>
+        <translation>핑거프린팅을 해시로 표시</translation>
     </message>
 </context>
 <context>
     <name>FingerprintPreview</name>
     <message>
         <source>Invalid hash format</source>
-        <translation>Неверный формат хэша</translation>
+        <translation>잘못된 해시 형식</translation>
     </message>
 </context>
 <context>
     <name>HelpDialog</name>
     <message>
         <source>%1 Help</source>
-        <translation type="unfinished">%1 Справка</translation>
+        <translation type="unfinished">%1 도움말</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished">Закрывать</translation>
+        <translation type="unfinished">닫다</translation>
     </message>
 </context>
 <context>
     <name>HotkeyDialog</name>
     <message>
         <source>Hotkey</source>
-        <translation>Горячая клавиша</translation>
+        <translation>단축키</translation>
     </message>
     <message>
         <source>Enter the specification for the hotkey:</source>
-        <translation>Введите сочетание для горячей клавиши:</translation>
+        <translation>단축키를 지정하세요:</translation>
     </message>
 </context>
 <context>
     <name>LogDock</name>
     <message>
         <source>Log</source>
-        <translation>Журнал</translation>
+        <translation>로그</translation>
     </message>
     <message>
         <source>Detach from window</source>
-        <translation>Открепить от окна</translation>
+        <translation>창에서 분리</translation>
     </message>
     <message>
         <source>Close Log</source>
-        <translation>Закрыть журнал</translation>
+        <translation>로그 닫기</translation>
     </message>
     <message>
         <source>Attach to window</source>
-        <translation>Прикрепить к окну</translation>
+        <translation>창에 붙이기</translation>
     </message>
 </context>
 <context>
     <name>LogLevel</name>
     <message>
         <source>Fatal</source>
-        <translation type="unfinished">Критический</translation>
+        <translation type="unfinished">치명적 오류</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished">Ошибка</translation>
+        <translation type="unfinished">오류</translation>
     </message>
     <message>
         <source>Warning</source>
-        <translation type="unfinished">Предупреждение</translation>
+        <translation type="unfinished">경고</translation>
     </message>
     <message>
         <source>Info</source>
-        <translation type="unfinished">Инфо</translation>
+        <translation type="unfinished">정보</translation>
     </message>
     <message>
         <source>Debug</source>
-        <translation type="unfinished">Отладка</translation>
+        <translation type="unfinished">디버그</translation>
     </message>
     <message>
         <source>Verbose</source>
-        <translation type="unfinished">Многословный</translation>
+        <translation type="unfinished">말 수가 많은</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>This computer&apos;s name:</source>
-        <translation>Имя этого компьютера:</translation>
+        <translation>이 컴퓨터 이름:</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Name can&apos;t have have spaces or special characters&lt;/p&gt;&lt;p&gt;Use Enter to save the name change.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Имя не может содержать пробелы или специальные символы.&lt;/p&gt;&lt;p&gt;Нажмите Enter, чтобы сохранить изменения.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;이름에는 공백이나 특수문자를 사용할 수 없습니다&lt;/p&gt;&lt;p&gt;Enter 키로 이름 변경을 저장합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Edit Computer Name</source>
-        <translation>Изменить имя компьютера</translation>
+        <translation>컴퓨터 이름 편집</translation>
     </message>
     <message>
         <source>Use this computer&apos;s keyboard and mouse
 (make this computer the server)</source>
-        <translation>Использовать мышь и клавиатуру этого компьютера
-(сделать этот компьютер сервером)</translation>
+        <translation>이 컴퓨터의 키보드와 마우스를 사용
+(이 컴퓨터를 서버로 설정)</translation>
     </message>
     <message>
         <source>Use another computer’s mouse and keyboard
 (make this computer the client)</source>
-        <translation>Использовать мышь и клавиатуру другого компьютера
-(сделать этот компьютер клиентом)</translation>
+        <translation>다른 컴퓨터의 키보드와 마우스를 사용
+(이 컴퓨터를 클라이언트로 설정)</translation>
     </message>
     <message>
         <source>&amp;Configure Server</source>
-        <translation>&amp;Настроить сервер</translation>
+        <translation>서버 설정(&amp;C)</translation>
     </message>
     <message>
         <source>Export server configuration</source>
-        <translation>Экспортировать конфигурацию сервера</translation>
+        <translation>서버 설정 내보내기</translation>
     </message>
     <message>
         <source>You must select a mode</source>
-        <translation>Необходимо выбрать режим</translation>
+        <translation>모드를 선택해야 합니다</translation>
     </message>
     <message>
         <source>&amp;Start</source>
-        <translation>&amp;Запуск</translation>
+        <translation>시작(&amp;S)</translation>
     </message>
     <message>
         <source>Restart</source>
-        <translation>Перезапуск</translation>
+        <translation>재시작</translation>
     </message>
     <message>
         <source>Your current TLS key is smaller than the minimum allowed size, A new key 2048-bit key will be generated.</source>
-        <translation>Текущий ключ TLS меньше минимально допустимого размера. Будет создан новый 2048-битный ключ.</translation>
+        <translation>현재 TLS 키 길이가 허용되는 최소 길이보다 짧습니다. 새 2048비트 키를 생성합니다.</translation>
     </message>
     <message>
         <source>invalid certificate, generating a new one</source>
-        <translation>недействительный сертификат, создание нового</translation>
+        <translation type="unfinished">유효하지 않은 인증서입니다. 새 인증서를 생성하는 중입니다</translation>
     </message>
     <message>
         <source>Address missing</source>
-        <translation>Адрес не указан</translation>
+        <translation>주소가 없습니다</translation>
     </message>
     <message>
         <source>Please enter the hostname or IP address of the other computer.</source>
-        <translation>Пожалуйста, введите имя хоста или IP-адрес другого компьютера.</translation>
+        <translation>다른 컴퓨터의 호스트 이름 또는 IP 주소를 입력하세요.</translation>
     </message>
     <message>
         <source>Save server configuration as...</source>
-        <translation>Сохранить конфигурацию сервера как...</translation>
+        <translation>서버 설정을 다른 이름으로 저장...</translation>
     </message>
     <message>
         <source>Save failed</source>
-        <translation>Ошибка сохранения</translation>
+        <translation>저장 실패</translation>
     </message>
     <message>
         <source>Could not save server configuration to file.</source>
-        <translation>Не удалось сохранить файл конфигурации сервера.</translation>
+        <translation>서버 설정을 파일로 저장할 수 없습니다.</translation>
     </message>
     <message>
         <source>Start</source>
-        <translation>Запуск</translation>
+        <translation>시작</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Стоп</translation>
+        <translation>중지</translation>
     </message>
     <message>
         <source>Connect</source>
-        <translation>Подключиться</translation>
+        <translation>연결</translation>
     </message>
     <message>
         <source>Disconnect</source>
-        <translation>Отключиться</translation>
+        <translation>연결 해제</translation>
     </message>
     <message>
         <source>&lt;p&gt;Failed to connect to the server &apos;%1&apos;.&lt;/p&gt;&lt;p&gt;A Client with your name is already connected to the server.&lt;/p&gt;Please ensure that you&apos;re using a unique name and that only a single instance of the client process is running.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Не удалось подключиться к серверу &apos;%1&apos;.&lt;/p&gt;&lt;p&gt;Клиент с таким именем уже подключен к серверу.&lt;/p&gt;Убедитесь, что вы используете уникальное имя и запущен только один процесс клиента.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;서버 &apos;%1&apos;에 연결하지 못했습니다.&lt;/p&gt;&lt;p&gt;같은 이름의 클라이언트가 이미 서버에 연결되어 있습니다.&lt;/p&gt;&lt;p&gt;고유한 이름을 사용하고, 클라이언트 프로세스가 하나만 실행 중인지 확인하세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>View &amp;Help</source>
-        <translation type="unfinished">Просмотр &amp;справки</translation>
+        <translation type="unfinished">도움말 보기(&amp;H)</translation>
     </message>
     <message>
         <source>Invalid Computer Name</source>
@@ -588,79 +592,79 @@ Do you want to connect to the server?
     </message>
     <message>
         <source>No IP Detected</source>
-        <translation>IP-адрес не обнаружен</translation>
+        <translation>IP를 감지하지 못했습니다</translation>
     </message>
     <message>
         <source>Unable to detect an IP address. Check your network connection is active.</source>
-        <translation>Не удалось определить IP-адрес. Проверьте сетевое соединение.</translation>
+        <translation>IP 주소를 감지할 수 없습니다. 네트워크 연결이 활성화되어 있는지 확인하세요.</translation>
     </message>
     <message>
         <source>Using IP: </source>
-        <translation>Использование IP-адреса: </translation>
+        <translation type="unfinished">사용 중인 IP: </translation>
     </message>
     <message>
         <source>&lt;p&gt;If connecting via the hostname fails, try %1&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Если подключение по имени хоста не удается, попробуйте %1&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;호스트 이름으로 연결에 실패하면 %1을(를) 시도해 보세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>the suggested IP.</source>
-        <translation>рекомендуемый IP-адрес.</translation>
+        <translation>추천 IP 주소</translation>
     </message>
     <message>
         <source>one of the following IPs:&lt;br/&gt;%1</source>
-        <translation>один из следующих IP-адресов:&lt;br/&gt;%1</translation>
+        <translation>다음 IP 중 하나:&lt;br/&gt;%1</translation>
     </message>
     <message>
         <source>
 A bound IP is now invalid, you may need to restart the server.</source>
         <translation>
-Привязанный IP-адрес стал недействительным. Возможно требуется перезапуск сервера.</translation>
+연결된 IP가 이제 유효하지 않습니다. 서버를 재시작해야 합니다.</translation>
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;Файл</translation>
+        <translation>파일(&amp;F)</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Правка</translation>
+        <translation>편집(&amp;E)</translation>
     </message>
     <message>
         <source>&amp;View</source>
-        <translation>&amp;Вид</translation>
+        <translation>보기(&amp;V)</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;Справка</translation>
+        <translation>도움말(&amp;H)</translation>
     </message>
     <message>
         <source>&amp;Minimize to tray</source>
-        <translation>&amp;Свернуть в трей</translation>
+        <translation>트레이로 최소화(&amp;M)</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
-        <translation>&amp;Выход</translation>
+        <translation>종료(&amp;Q)</translation>
     </message>
     <message>
         <source>&amp;Open %1</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>&amp;Открыть %1</translation>
+        <translation>%1 열기(&amp;O)</translation>
     </message>
     <message>
         <source>&amp;Preferences</source>
-        <translation>&amp;Настройки</translation>
+        <translation>환경설정(&amp;P)</translation>
     </message>
     <message>
         <source>Rest&amp;art</source>
-        <translation>Переза&amp;пуск</translation>
+        <translation>재시작(&amp;A)</translation>
     </message>
     <message>
         <source>S&amp;top</source>
-        <translation>Ос&amp;тановить</translation>
+        <translation>중지(&amp;T)</translation>
     </message>
     <message>
         <source>About %1...</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>О %1...</translation>
+        <translation>%1 정보...</translation>
     </message>
     <message>
         <source>Ctrl+S</source>
@@ -684,52 +688,52 @@ Valid names:
 • Use letters and numbers
 • May also use _ or -
 • Are between 1 and 255 characters</source>
-        <translation>Выбранное имя недопустимо.
+        <translation>선택한 이름이 유효하지 않습니다.
 
-Требования:
-• Используйте буквы и цифры
-• Можно использовать _ или -
-• Длина от 1 до 255 символов</translation>
+유효한 이름:
+• 영문자와 숫자 사용
+• _ 또는 - 사용 가능
+• 1~255자</translation>
     </message>
     <message>
         <source>%1 Connection Error</source>
-        <translation>Ошибка соединения %1</translation>
+        <translation>%1 연결 오류</translation>
     </message>
     <message>
         <source>Suggested IP: </source>
-        <translation>Рекомендуемый IP-адрес: </translation>
+        <translation type="unfinished">추천 IP: </translation>
     </message>
     <message>
         <source>&amp;Configure Client</source>
-        <translation type="unfinished">&amp;Настройка клиента</translation>
+        <translation type="unfinished">클라이언트 구성 (&amp;C)</translation>
     </message>
     <message>
         <source>Connect to:</source>
-        <translation type="unfinished">Подключиться к:</translation>
+        <translation type="unfinished">연결 대상:</translation>
     </message>
     <message>
         <source>&lt;html&gt;Hostname or IP address of the server computer.&lt;br/&gt;May contain a comma seperated list.&lt;/html&gt;</source>
-        <translation type="unfinished">&lt;html&gt;Имя хоста или IP-адрес серверного компьютера.&lt;br/&gt;Может содержать список, разделенный запятыми.&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;서버 컴퓨터의 호스트 이름 또는 IP 주소입니다.&lt;br/&gt;목록 요소는 쉼표로 구분됩니다.&lt;/html&gt;</translation>
     </message>
     <message>
         <source>read</source>
-        <translation type="unfinished">прочитать</translation>
+        <translation type="unfinished">읽기</translation>
     </message>
     <message>
         <source>read and write</source>
-        <translation type="unfinished">читать и записывать</translation>
+        <translation type="unfinished">읽기 및 쓰기</translation>
     </message>
     <message>
         <source>The Core executable could not be started.
 Please check if you have sufficient permissions to run %1.</source>
-        <translation type="unfinished">Не удалось запустить исполняемый файл Core.
-Проверьте, достаточно ли у вас прав для запуска %1.</translation>
+        <translation type="unfinished">Core 실행 파일을 시작할 수 없습니다.
+%1을 실행할 수 있는 충분한 권한이 있는지 확인하세요.</translation>
     </message>
     <message>
         <source>
 Additionally, check you are able to %1 the server config file: %2</source>
         <translation type="unfinished">
-Также убедитесь, что вы можете %1 файл конфигурации сервера: %2</translation>
+또한 서버 구성 파일을 %1할 수 있는지 확인하세요: %2</translation>
     </message>
     <message>
         <source>Don&apos;t show this again</source>
@@ -749,82 +753,82 @@ Additionally, check you are able to %1 the server config file: %2</source>
     <message>
         <source>Unnamed</source>
         <extracomment>Used as the hostname. Translation may not contain spaces</extracomment>
-        <translation type="unfinished">Без_имени</translation>
+        <translation type="unfinished">이름없음</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
         <source>fatal error</source>
-        <translation>критическая ошибка</translation>
+        <translation>치명적 오류</translation>
     </message>
     <message>
         <source>error</source>
-        <translation>ошибка</translation>
+        <translation>오류</translation>
     </message>
     <message>
         <source>&lt;p&gt;Sorry, a fatal error has occurred and the application must now exit.&lt;/p&gt;
 </source>
-        <translation>&lt;p&gt;К сожалению, произошла критическая ошибка, приложение будет закрыто.&lt;/p&gt;
+        <translation>&lt;p&gt;문제가 발생하여 애플리케이션을 종료합니다.&lt;/p&gt;
 </translation>
     </message>
     <message>
         <source>&lt;p&gt;Sorry, a critical error has occurred.&lt;/p&gt;
 </source>
-        <translation>&lt;p&gt;К сожалению, произошла критическая ошибка.&lt;/p&gt;
+        <translation>&lt;p&gt;에러 발생&lt;/p&gt;
 </translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 will continue to run in the background and can be accessed via the %1 icon in your system notifications area. This setting can be disabled.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 продолжит работу в фоновом режиме. Доступ к нему можно получить через иконку в области уведомлений. Эту настройку можно отключить.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1은(는) 백그라운드에서 계속 실행되며, 시스템 알림 영역의 %1 아이콘을 통해 접근할 수 있습니다. 이 설정은 비활성화할 수 있습니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Please &lt;a href=&quot;%1&quot;&gt;report a bug&lt;/a&gt; and copy/paste the following error:&lt;/p&gt;&lt;pre&gt;v%2
 %3
 %4&lt;/pre&gt;</source>
-        <translation>&lt;p&gt;Пожалуйста, &lt;a href=&quot;%1&quot;&gt;сообщите об ошибке&lt;/a&gt; и приложите следующий текст:&lt;/p&gt;&lt;pre&gt;v%2
+        <translation>&lt;p&gt;&lt;a href=&quot;%1&quot;&gt;버그를 신고&lt;/a&gt;하고 다음 오류를 복사/붙여넣기 해주세요:&lt;/p&gt;&lt;pre&gt;v%2
 %3
 %4&lt;/pre&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;On Linux systems using GNOME 3, the notification area might be disabled. You may need to &lt;a href=&quot;%1&quot;&gt;enable an extension&lt;/a&gt; to see the %2 tray icon.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;В системах Linux с GNOME 3 область уведомлений может быть отключена. Возможно, потребуется &lt;a href=&quot;%1&quot;&gt;включить расширение&lt;/a&gt;, чтобы видеть иконку %2.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;GNOME 3을 사용하는 Linux 시스템에서는 알림 영역이 비활성화되어 있을 수 있습니다. %2 트레이 아이콘을 보려면 &lt;a href=&quot;%1&quot;&gt;확장 기능을 활성화&lt;/a&gt;해야 합니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Server</source>
-        <translation>Сервер %1</translation>
+        <translation>%1 서버</translation>
     </message>
     <message>
         <source>&lt;p&gt;Great, the %1 server is now running.&lt;/p&gt;&lt;p&gt;Now you can connect your client computers to this server. You should see a prompt here on the server when a new client tries to connect.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Сервер %1 запущен.&lt;/p&gt;&lt;p&gt;Теперь вы можете подключить клиентские компьютеры к этому серверу. При попытке подключения нового клиента на сервере появится соответствующий запрос.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1 서버가 실행되었습니다.&lt;/p&gt;&lt;p&gt;이제 클라이언트 컴퓨터를 이 서버에 연결할 수 있습니다. 새 클라이언트가 연결을 시도하면 여기에 안내가 표시됩니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;%1 is now connected!&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 подключен!&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1이(가) 연결!&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Try moving your mouse to your other computer. Once there, go ahead and type something.&lt;/p&gt;&lt;p&gt;Don&apos;t forget, you can copy and paste between computers too.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Попробуйте переместить курсор на другой компьютер и что-нибудь напечатать.&lt;/p&gt;&lt;p&gt;Не забывайте, что вы также можете использовать общий буфер обмена.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;마우스를 다른 컴퓨터로 이동시켜 보세요. 이동한 뒤 키보드로 아무 글자나 입력해 보세요.&lt;/p&gt;&lt;p&gt;컴퓨터 간 복사/붙여넣기도 가능합니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Try controlling this computer remotely.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Попробуйте управлять этим компьютером удаленно.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;이 컴퓨터를 원격으로 제어해 보세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;As you do not have the setting enabled to keep %1 running in the background, you&apos;ll need to keep this window open or minimized to keep %1 running.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Так как работа в фоновом режиме отключена, необходимо держать это окно открытым или свернутым для работы %1.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1을(를) 백그라운드에서 실행하는 설정이 비활성화되어 있으므로, %1을(를) 계속 사용하려면 이 창을 열어 두거나 최소화해야 합니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;You can now close this window and %1 will continue to run in the background. This setting can be disabled.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Теперь вы можете закрыть это окно, %1 продолжит работу в фоне. Эту настройку можно отключить.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;이제 이 창을 닫아도 %1은(는) 백그라운드에서 계속 실행됩니다. 이 설정은 비활성화할 수 있습니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Connected</source>
-        <translation>%1 подключено</translation>
+        <translation>%1 연결됨</translation>
     </message>
     <message>
         <source>%1 - New Client</source>
-        <translation>%1 - Новый клиент</translation>
+        <translation>%1 - 새 클라이언트</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; has been accepted. You&apos;ll need to add it to your server&apos;s computer layout.</source>
@@ -832,66 +836,66 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>Игнорировать</translation>
+        <translation>무시</translation>
     </message>
     <message>
         <source>Add client</source>
-        <translation>Добавить клиента</translation>
+        <translation>클라이언트 추가</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; wants to connect</source>
-        <translation>Новый клиент &apos;%1&apos; хочет подключиться</translation>
+        <translation>새 클라이언트 &apos;%1&apos;이(가) 연결을 요청합니다</translation>
     </message>
     <message>
         <source>No thanks</source>
-        <translation>Нет, спасибо</translation>
+        <translation>아니요</translation>
     </message>
     <message>
         <source>Check for updates</source>
-        <translation>Проверить обновления</translation>
+        <translation>업데이트 확인</translation>
     </message>
     <message>
         <source>&lt;p&gt;Would you like to check for updates when %1 starts?&lt;/p&gt;&lt;p&gt;Checking for updates requires an Internet connection.&lt;/p&gt;&lt;p&gt;URL: &lt;pre&gt;%2&lt;/pre&gt;&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Проверять наличие обновлений при запуске %1?&lt;/p&gt;&lt;p&gt;Для проверки обновлений требуется интернет-соединение.&lt;/p&gt;&lt;p&gt;URL: &lt;pre&gt;%2&lt;/pre&gt;&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1 시작 시 업데이트를 확인할까요?&lt;/p&gt;&lt;p&gt;업데이트 확인에는 인터넷 연결이 필요합니다.&lt;/p&gt;&lt;p&gt;URL: &lt;pre&gt;%2&lt;/pre&gt;&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Background service offline</source>
-        <translation>Фоновая служба отключена</translation>
+        <translation>백그라운드 서비스 오프라인</translation>
     </message>
     <message>
         <source>Retry</source>
-        <translation>Повторить</translation>
+        <translation>재시도</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>Отключить</translation>
+        <translation>비활성화</translation>
     </message>
     <message>
         <source>&lt;p&gt;There was a problem finding the %1 background service (daemon).&lt;/p&gt;&lt;p&gt;The background service makes %1 work with UAC prompts and the login screen.&lt;/p&gt;&lt;p&gt;If don&apos;t want to use the background service and intentionally stopped it, you can prevent it&apos;s use by disabling this feature.&lt;/p&gt;&lt;p&gt;If you did not stop the background service intentionally, there may be a problem with it. Please retry or try restarting the %1 service from the Windows services program.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Возникла проблема с поиском фоновой службы (демона) %1.&lt;/p&gt;&lt;p&gt;Эта служба позволяет %1 работать с запросами UAC и на экране входа.&lt;/p&gt;&lt;p&gt;Если вы не хотите использовать службу, вы можете отключить эту функцию.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;%1 백그라운드 서비스(daemon)를 찾는 중 문제가 발생했습니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스는 %1이(가) UAC 프롬프트 및 로그인 화면에서 동작됩니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스를 사용하지 않으려고 의도적으로 중지한 경우, 이 기능을 비활성화하여 사용을 막을 수 있습니다.&lt;/p&gt;&lt;p&gt;의도적으로 중지한 것이 아니라면 서비스에 문제가 있을 수 있습니다. 재시도하거나 Windows 서비스 관리 프로그램에서 %1 서비스를 재시작해 보세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>failed to read key from certificate file: %1</source>
         <extracomment>%1 will be replaced by the certificate path</extracomment>
-        <translation>не удалось прочитать ключ из файла сертификата: %1</translation>
+        <translation type="unfinished">인증서 파일에서 키를 읽지 못했습니다: %1</translation>
     </message>
     <message>
         <source>failed to parse certificate file: %1</source>
         <extracomment>%1 will be replaced by the certificate path</extracomment>
-        <translation>не удалось разобрать файл сертификата: %1</translation>
+        <translation type="unfinished">인증서 파일을 파싱하지 못했습니다: %1</translation>
     </message>
     <message>
         <source>key detected is the incorrect size</source>
-        <translation>обнаружен ключ неверного размера</translation>
+        <translation type="unfinished">감지된 키의 크기가 올바르지 않습니다</translation>
     </message>
     <message>
         <source>failed to read RSA key from certificate file: %1</source>
         <extracomment>%1 will be replaced by the certificate path</extracomment>
-        <translation>не удалось прочитать RSA-ключ из файла сертификата: %1</translation>
+        <translation type="unfinished">인증서 파일에서 RSA 키를 읽지 못했습니다: %1</translation>
     </message>
     <message>
         <source>%1 is already running</source>
-        <translation>%1 уже запущен</translation>
+        <translation>%1이(가) 이미 실행 중입니다</translation>
     </message>
     <message>
         <source>Alt</source>
@@ -911,7 +915,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished">Нет</translation>
+        <translation type="unfinished">없음</translation>
     </message>
     <message>
         <source>Shift</source>
@@ -926,469 +930,469 @@ Additionally, check you are able to %1 the server config file: %2</source>
     <name>SearchWidget</name>
     <message>
         <source>Search</source>
-        <translation type="unfinished">Поиск</translation>
+        <translation type="unfinished">검색</translation>
     </message>
     <message>
         <source>Find next</source>
-        <translation type="unfinished">Найти следующее</translation>
+        <translation type="unfinished">다음 찾기</translation>
     </message>
     <message>
         <source>Find previous</source>
-        <translation type="unfinished">Найти предыдущее</translation>
+        <translation type="unfinished">이전 찾기</translation>
     </message>
     <message>
         <source>Find...</source>
-        <translation type="unfinished">Поиск...</translation>
+        <translation type="unfinished">찾기...</translation>
     </message>
 </context>
 <context>
     <name>ServerConfigDialog</name>
     <message>
         <source>Server Configuration</source>
-        <translation>Конфигурация сервера</translation>
+        <translation>서버 설정</translation>
     </message>
     <message>
         <source>Computers</source>
-        <translation>Компьютеры</translation>
+        <translation>컴퓨터</translation>
     </message>
     <message>
         <source>Drag a computer from the grid to the trashcan to remove it.</source>
-        <translation>Перетащите компьютер в корзину, чтобы удалить его.</translation>
+        <translation>컴퓨터를 삭제하려면 휴지통으로 드래그하세요.</translation>
     </message>
     <message>
         <source>Configure the layout of your computer displays by dragging to where you want.</source>
-        <translation>Настройте расположение мониторов, перетаскивая их в нужные места.</translation>
+        <translation>원하는 위치로 드래그하여 컴퓨터 화면 배치를 설정하세요.</translation>
     </message>
     <message>
         <source>Drag to the grid to add a new computer.</source>
-        <translation>Перетащите на сетку, чтобы добавить компьютер.</translation>
+        <translation>새 컴퓨터를 추가하려면 격자로 드래그하세요.</translation>
     </message>
     <message>
         <source>Hotkeys</source>
-        <translation>Горячие клавиши</translation>
+        <translation>단축키</translation>
     </message>
     <message>
         <source>&amp;Hotkeys</source>
-        <translation>&amp;Горячие клавиши</translation>
+        <translation>단축키(&amp;H)</translation>
     </message>
     <message>
         <source>&amp;New</source>
-        <translation>&amp;Создать</translation>
+        <translation>새로 만들기(&amp;N)</translation>
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;Правка</translation>
+        <translation>편집(&amp;E)</translation>
     </message>
     <message>
         <source>&amp;Remove</source>
-        <translation>&amp;Удалить</translation>
+        <translation>삭제(&amp;R)</translation>
     </message>
     <message>
         <source>A&amp;ctions</source>
-        <translation>Дей&amp;ствия</translation>
+        <translation>동작(&amp;A)</translation>
     </message>
     <message>
         <source>Ne&amp;w</source>
-        <translation>Но&amp;вое</translation>
+        <translation>새로 만들기(&amp;W)</translation>
     </message>
     <message>
         <source>E&amp;dit</source>
-        <translation>Реда&amp;ктировать</translation>
+        <translation>편집(&amp;D)</translation>
     </message>
     <message>
         <source>Re&amp;move</source>
-        <translation>Уда&amp;лить</translation>
+        <translation>삭제(&amp;M)</translation>
     </message>
     <message>
         <source>Advanced</source>
-        <translation>Расширенные</translation>
+        <translation>고급</translation>
     </message>
     <message>
         <source>&amp;Misc</source>
-        <translation>&amp;Разное</translation>
+        <translation>기타(&amp;M)</translation>
     </message>
     <message>
         <source>Disable lock to computer (scroll lock key)</source>
-        <translation>Отключить привязку к компьютеру (Scroll Lock)</translation>
+        <translation>컴퓨터 잠금(Scroll Lock 키) 비활성화</translation>
     </message>
     <message>
         <source>Use &amp;relative mouse movements</source>
-        <translation>Использовать &amp;относительные перемещения мыши</translation>
+        <translation>상대 좌표 마우스 이동 사용(&amp;R)</translation>
     </message>
     <message>
         <source>Don&apos;t take &amp;foreground window (Windows only)</source>
-        <translation>Не захватывать &amp;переднее окно (только для Windows)</translation>
+        <translation>전면 창 포커스 유지(&amp;F) (Windows 전용)</translation>
     </message>
     <message>
         <source>Enable clipboard sharing</source>
-        <translation>Включить общий буфер обмена</translation>
+        <translation>클립보드 공유 사용</translation>
     </message>
     <message>
         <source>Limit to:</source>
-        <translation>Ограничить до:</translation>
+        <translation>제한:</translation>
     </message>
     <message>
         <source>MB</source>
-        <translation>МБ</translation>
+        <translation>MB</translation>
     </message>
     <message>
         <source>&amp;Network</source>
-        <translation>&amp;Сеть</translation>
+        <translation>네트워크(&amp;N)</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enables the network heartbeat to ping clients every &lt;span style=&quot; font-style:italic;&quot;&gt;n&lt;/span&gt; seconds. This may help to diagnose network problems by retrying the connection if the client becomes unresponsive.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Включает сетевой пульс для проверки клиентов каждые &lt;span style=&quot; font-style:italic;&quot;&gt;n&lt;/span&gt; секунд. Это помогает диагностировать проблемы сети.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;지정한 초마다 클라이언트에 핑을 보내 네트워크 하트비트를 활성화합니다. 클라이언트가 응답하지 않을 때 연결을 재시도하여 네트워크 문제 진단에 도움이 될 수 있습니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>&amp;Check clients every</source>
-        <translation>&amp;Проверять клиентов каждые</translation>
+        <translation>클라이언트 확인 주기(&amp;C)</translation>
     </message>
     <message>
         <source>ms</source>
-        <translation>мс</translation>
+        <translation>ms</translation>
     </message>
     <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Enables compatibility with programs that use either the Synergy or Barrier protocols:&lt;/p&gt;&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;&lt;li style=&quot; margin-top:12px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Synergy 3 uses the Synergy protocol.&lt;/li&gt;&lt;li style=&quot; margin-top:0px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Barrier, Input-Leap and Synergy 1 uses the Barrier protocol.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;A Deskflow client will automatically use either the Synergy or Barrier protocol depending on the server protocol.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Включает совместимость с протоколами Synergy или Barrier.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Synergy 또는 Barrier 프로토콜을 사용하는 프로그램과의 호환성을 활성화합니다:&lt;/p&gt;&lt;ul style=&quot;margin-top: 0px; margin-bottom: 0px; margin-left: 0px; margin-right: 0px; -qt-list-indent: 1;&quot;&gt;&lt;li style=&quot; margin-top:12px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Synergy 3는 Synergy 프로토콜을 사용합니다.&lt;/li&gt;&lt;li style=&quot; margin-top:0px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Barrier, Input-Leap, Synergy 1은 Barrier 프로토콜을 사용합니다.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Deskflow 클라이언트는 서버 프로토콜에 따라 Synergy 또는 Barrier 프로토콜을 자동으로 사용합니다.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Network protocol</source>
-        <translation>Сетевой протокол</translation>
+        <translation>네트워크 프로토콜</translation>
     </message>
     <message>
         <source>&amp;Switching</source>
-        <translation>&amp;Переключение</translation>
+        <translation>전환(&amp;S)</translation>
     </message>
     <message>
         <source>Switch &amp;after waiting</source>
-        <translation>Переключать &amp;после задержки</translation>
+        <translation>대기 후 전환(&amp;A)</translation>
     </message>
     <message>
         <source>Switch on double &amp;tap within</source>
-        <translation>Переключать по двойному &amp;касанию за</translation>
+        <translation>지정 시간 내 더블 탭으로 전환(&amp;T)</translation>
     </message>
     <message>
         <source>Use a server config file to create complex computer layouts that are not possible with the simple grid-based computer layout editor.
 
 Enabling this setting will disable the server config GUI.</source>
-        <translation>Используйте файл конфигурации для сложных макетов. Включение этой опции отключит графический редактор.</translation>
+        <translation>격자 기반 레이아웃 편집기로는 만들 수 없는 복잡한 컴퓨터 배치를 구성하려면 서버 설정 파일을 사용하세요.
+
+이 설정을 활성화하면 서버 설정 GUI가 비활성화됩니다.</translation>
     </message>
     <message>
         <source>Use a server config file</source>
-        <translation>Использовать файл конфигурации сервера</translation>
+        <translation>서버 설정 파일 사용</translation>
     </message>
     <message>
         <source>Config file path</source>
-        <translation>Путь к файлу конфигурации</translation>
+        <translation>설정 파일 경로</translation>
     </message>
     <message>
         <source>%1 Configurations (*.conf);;All files (*.*)</source>
         <extracomment>%1 is replaced with the application names (*.conf) and (*.*) should not be translated</extracomment>
-        <translation>Конфигурации %1 (*.conf);;Все файлы (*.*)</translation>
+        <translation>%1 설정 (*.conf);;모든 파일 (*.*)</translation>
     </message>
     <message>
         <source>Browse for a config file</source>
-        <translation>Выбор файла конфигурации</translation>
+        <translation>설정 파일 찾아보기</translation>
     </message>
     <message>
         <source>Enable lock to computer at startup</source>
-        <translation>Включать привязку к компьютеру при запуске</translation>
+        <translation>시작 시 컴퓨터 잠금 사용</translation>
     </message>
 </context>
 <context>
     <name>SettingsDialog</name>
     <message>
         <source>Preferences</source>
-        <translation>Настройки</translation>
+        <translation>환경설정</translation>
     </message>
     <message>
         <source>Check for updates on startup</source>
-        <translation>Проверять обновления при запуске</translation>
+        <translation>시작 시 업데이트 확인</translation>
     </message>
     <message>
         <source>Prevent this computer from going to sleep</source>
-        <translation>Запретить компьютеру переходить в спящий режим</translation>
+        <translation>이 컴퓨터를 절전 모드로 전환하지 않음</translation>
     </message>
     <message>
         <source>Tray icon style</source>
-        <translation>Стиль иконки трея</translation>
+        <translation>트레이 아이콘 스타일</translation>
     </message>
     <message>
         <source>Colorful</source>
-        <translation>Цветной</translation>
+        <translation>컬러</translation>
     </message>
     <message>
         <source>Monocolor</source>
-        <translation>Монохромный</translation>
+        <translation>단색</translation>
     </message>
     <message>
         <source>Enable TLS Encryption</source>
-        <translation>Включить шифрование TLS</translation>
+        <translation>TLS 암호화 사용</translation>
     </message>
     <message>
         <source>Certificate</source>
-        <translation>Сертификат</translation>
+        <translation>인증서</translation>
     </message>
     <message>
         <source>Key length</source>
-        <translation>Длина ключа</translation>
+        <translation>키 길이</translation>
     </message>
     <message>
         <source>Regenerate certificate</source>
-        <translation>Перевыпустить сертификат</translation>
+        <translation>인증서 재생성</translation>
     </message>
     <message>
         <source>Require client certificates</source>
-        <translation>Требовать сертификаты клиентов</translation>
+        <translation>클라이언트 인증서 요구</translation>
     </message>
     <message>
         <source>&amp;Advanced</source>
-        <translation>&amp;Расширенные</translation>
+        <translation>고급(&amp;A)</translation>
     </message>
     <message>
         <source>Port</source>
-        <translation>Порт</translation>
+        <translation>포트</translation>
     </message>
     <message>
         <source>Network IP</source>
-        <translation>Сетевой IP-адрес</translation>
+        <translation>네트워크 IP</translation>
     </message>
     <message>
         <source>Level</source>
-        <translation>Уровень</translation>
+        <translation>레벨</translation>
     </message>
     <message>
         <source>Log path</source>
-        <translation>Путь к журналам</translation>
+        <translation>로그 경로</translation>
     </message>
     <message>
         <source>Enable GUI debug messages</source>
-        <translation>Включить отладочные сообщения интерфейса</translation>
+        <translation>GUI 디버그 메시지 사용</translation>
     </message>
     <message>
         <source>Use background service (daemon)</source>
-        <translation>Использовать фоновую службу (демон)</translation>
+        <translation>백그라운드 서비스(daemon) 사용</translation>
     </message>
     <message>
         <source>Always run as system (work at login screen and UAC)</source>
-        <translation>Всегда запускать от имени системы (работает на экране входа и UAC)</translation>
+        <translation>항상 시스템 권한으로 실행(로그인 화면 및 UAC에서 동작)</translation>
     </message>
     <message>
         <source>Language</source>
-        <translation>Язык</translation>
+        <translation>언어</translation>
     </message>
     <message>
         <source>TLS Certificate Regenerated</source>
-        <translation>Сертификат TLS перевыпущен</translation>
+        <translation>TLS 인증서 재생성됨</translation>
     </message>
     <message>
         <source>TLS certificate regenerated successfully.</source>
-        <translation>Сертификат TLS успешно перевыпущен.</translation>
+        <translation>TLS 인증서를 성공적으로 재생성했습니다.</translation>
     </message>
     <message>
         <source>Select a TLS certificate to use...</source>
-        <translation>Выберите сертификат TLS...</translation>
+        <translation>사용할 TLS 인증서 선택...</translation>
     </message>
     <message>
         <source>Save log file to...</source>
-        <translation>Сохранить файл журнала в...</translation>
+        <translation>로그 파일 저장 위치...</translation>
     </message>
     <message>
         <source>%1 Clear Settings</source>
-        <translation type="unfinished">%1 Сброс настроек</translation>
+        <translation type="unfinished">%1 설정 초기화</translation>
     </message>
     <message>
         <source>&lt;p&gt;Are you sure you want to clear all settings and restart %1?&lt;/p&gt; &lt;p&gt;This action cannot be undone.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;Вы уверены, что хотите сбросить все настройки и перезапустить %1?&lt;/p&gt; &lt;p&gt;Это действие нельзя отменить.&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;모든 설정을 지우고 %1을(를) 다시 시작하시겠습니까?&lt;/p&gt; &lt;p&gt;이 작업은 되돌릴 수 없습니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Required messages</source>
-        <translation>Обязательные сообщения</translation>
+        <translation>필수 메시지</translation>
     </message>
     <message>
         <source>Non-fatal errors</source>
-        <translation>Не критические ошибки</translation>
+        <translation>치명적이지 않은 오류</translation>
     </message>
     <message>
         <source>General warnings</source>
-        <translation>Общие предупреждения</translation>
+        <translation>일반 경고</translation>
     </message>
     <message>
         <source>General events [Default]</source>
-        <translation>Общие события [По умолчанию]</translation>
+        <translation>일반 이벤트 [기본값]</translation>
     </message>
     <message>
         <source>Debug entries</source>
-        <translation>Записи отладки</translation>
+        <translation>디버그 항목</translation>
     </message>
     <message>
         <source>Verbose debug output</source>
-        <translation>Подробный вывод отладки</translation>
+        <translation>상세 디버그 출력</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation>Автоматически</translation>
+        <translation type="unfinished">자동</translation>
     </message>
     <message>
         <source>Include version in the window title</source>
-        <translation type="unfinished">Включить номер версии в заголовок окна</translation>
+        <translation type="unfinished">창 제목에 버전 정보 포함</translation>
     </message>
     <message>
         <source>Log to file</source>
-        <translation>Записывать в файл</translation>
+        <translation>파일로 로그 저장</translation>
     </message>
     <message>
         <source>&amp;Logs</source>
-        <translation>&amp;Журнал</translation>
+        <translation>로그 (&amp;L)</translation>
     </message>
     <message>
         <source>&amp;General</source>
-        <translation type="unfinished">&amp;Общий</translation>
+        <translation>일반(&amp;G)</translation>
     </message>
     <message>
         <source>&amp;Network</source>
-        <translation>&amp;Сеть</translation>
+        <translation>네트워크(&amp;N)</translation>
     </message>
     <message>
         <source>&amp;Window</source>
-        <translation type="unfinished">&amp;Окно</translation>
+        <translation type="unfinished">창문(&amp;W)</translation>
     </message>
     <message>
         <source>When the main window is closed</source>
-        <translation type="unfinished">Когда главное окно закрыто</translation>
+        <translation type="unfinished">메인 창이 닫혔을 때</translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished">Выход</translation>
+        <translation type="unfinished">출구</translation>
     </message>
     <message>
         <source>Send to background</source>
-        <translation type="unfinished">Отправить в фоновый режим</translation>
+        <translation type="unfinished">백그라운드로 보내기</translation>
     </message>
     <message>
         <source>When the application starts</source>
-        <translation type="unfinished">Когда приложение запускается</translation>
+        <translation type="unfinished">애플리케이션이 시작될 때</translation>
     </message>
     <message>
         <source>Show the main window</source>
-        <translation type="unfinished">Показать главное окно</translation>
+        <translation type="unfinished">메인 창을 표시합니다</translation>
     </message>
     <message>
         <source>Run command on enter</source>
-        <translation type="unfinished">Выполнять команду по нажатию Enter</translation>
+        <translation type="unfinished">Enter 키를 누르면 명령 실행</translation>
     </message>
     <message>
         <source>Run command on exit</source>
-        <translation type="unfinished">Выполнить команду при выходе</translation>
+        <translation type="unfinished">종료 시 명령 실행</translation>
     </message>
     <message>
         <source>Using a log level higher than Info may affect performance.</source>
-        <translation type="unfinished">Использование уровня логирования выше Info может повлиять на производительность.</translation>
+        <translation type="unfinished">Info보다 높은 로그 레벨을 사용하면 성능에 영향을 미칠 수 있습니다.</translation>
     </message>
     <message>
         <source>Remove all settings</source>
-        <translation type="unfinished">Удалить все настройки</translation>
+        <translation type="unfinished">모든 설정 제거</translation>
     </message>
 </context>
 <context>
     <name>SettingsDialogButtonBox</name>
     <message>
         <source>Settings are read only</source>
-        <translation type="unfinished">Настройки доступны только для чтения</translation>
+        <translation type="unfinished">설정은 읽기 전용입니다</translation>
     </message>
     <message>
         <source>%1 is not writable</source>
-        <translation type="unfinished">%1 недоступен для записи</translation>
+        <translation type="unfinished">%1은(는) 쓰기 가능하지 않습니다</translation>
     </message>
     <message>
         <source>Close and save changes</source>
-        <translation type="unfinished">Закрыть и сохранить изменения</translation>
+        <translation type="unfinished">변경 사항 저장 후 닫기</translation>
     </message>
     <message>
         <source>Close and forget changes</source>
-        <translation type="unfinished">Закройте изменения и забудьте о них</translation>
+        <translation type="unfinished">저장하지 않고 닫기</translation>
     </message>
     <message>
         <source>Reset to stored values</source>
-        <translation type="unfinished">Сбросить до сохраненных значений</translation>
+        <translation type="unfinished">저장된 값으로 재설정</translation>
     </message>
     <message>
         <source>Reset to default values</source>
-        <translation type="unfinished">Сбросить до значений по умолчанию</translation>
+        <translation type="unfinished">기본값으로 재설정</translation>
     </message>
 </context>
 <context>
     <name>StatusBar</name>
     <message>
         <source>%1 is not running</source>
-        <translation>%1 не запущен</translation>
+        <translation>%1 실행 중이 아닙니다</translation>
     </message>
     <message>
         <source>%1 is starting...</source>
-        <translation>%1 запускается...</translation>
+        <translation>%1 시작 중...</translation>
     </message>
     <message>
         <source>%1 will retry in a moment...</source>
-        <translation>%1 скоро повторит попытку...</translation>
+        <translation>%1 잠시 후 재시도합니다...</translation>
     </message>
     <message>
         <source>%1 is stopping...</source>
-        <translation>%1 останавливается...</translation>
+        <translation>%1 중지 중...</translation>
     </message>
     <message>
         <source>%1 is waiting for clients</source>
-        <translation>%1 ожидает подключения клиентов</translation>
+        <translation>%1 클라이언트를 기다리는 중</translation>
     </message>
     <message>
         <source>%1 is connected as client of %2</source>
-        <translation>%1 подключен как клиент к %2</translation>
+        <translation>%1이(가) %2의 클라이언트로 연결되었습니다</translation>
     </message>
     <message>
         <source>%1 is disconnected</source>
-        <translation>%1 отключен</translation>
+        <translation>%1 연결이 해제되었습니다</translation>
     </message>
     <message numerus="yes">
         <source>%1 is connected, with %n client(s): %2</source>
         <extracomment>Shown when in server mode and at least 1 client is connected %1 is replaced by the app name %2 will be a list of at least one client %n will be replaced by the number of clients (n is &gt;=1), it is not requried to be in the translation</extracomment>
         <translation>
-            <numerusform>%1 подключен к %n клиенту: %2</numerusform>
-            <numerusform>%1 подключен к %n клиентам: %2</numerusform>
-            <numerusform>%1 подключен к %n клиентам: %2</numerusform>
+            <numerusform>%1이(가) %n대의 클라이언트와 연결됨: %2</numerusform>
         </translation>
     </message>
     <message>
         <source>Clients:
  %1</source>
-        <translation>Клиенты:
+        <translation>클라이언트:
  %1</translation>
     </message>
     <message>
         <source>A new version v%1 is available</source>
-        <translation>Доступна новая версия v%1</translation>
+        <translation>새 버전(v%1)을 사용할 수 있습니다</translation>
     </message>
     <message>
         <source>View local fingerprint</source>
-        <translation>Показать локальный отпечаток</translation>
+        <translation>로컬 핑거프린팅 보기</translation>
     </message>
     <message>
         <source>Update available</source>
-        <translation>Доступно обновление</translation>
+        <translation>업데이트 사용 가능</translation>
     </message>
     <message>
         <source>%1 is connecting...</source>
-        <translation>%1 подключается...</translation>
+        <translation>%1 연결 중...</translation>
     </message>
     <message>
         <source>%1 is waiting %2 seconds before the next retry</source>
-        <translation type="unfinished">%1 ожидает %2 секунд перед следующей попыткой</translation>
+        <translation type="unfinished">%1이 다음 재시도까지 %2초 대기 중입니다</translation>
     </message>
     <message>
         <source>%1 Encryption Enabled</source>
-        <translation>Шифрование %1 включено</translation>
+        <translation>%1 암호화 사용</translation>
     </message>
     <message>
         <source>Encryption Disabled</source>
-        <translation>Шифрование отключено</translation>
+        <translation>암호화 사용 안 함</translation>
     </message>
 </context>
 <context>
@@ -1396,41 +1400,41 @@ Enabling this setting will disable the server config GUI.</source>
     <message>
         <source>LocalizedName</source>
         <extracomment>Replace with your Language name This is a required string</extracomment>
-        <translation>Русский</translation>
+        <translation>한국어</translation>
     </message>
 </context>
 <context>
     <name>validators::AliasValidator</name>
     <message>
         <source>Computer name cannot contain spaces</source>
-        <translation>Имя компьютера не может содержать пробелы</translation>
+        <translation>컴퓨터 이름에는 공백을 포함할 수 없습니다</translation>
     </message>
     <message>
         <source>Aliases may not be ip addresses</source>
-        <translation>Псевдонимы не могут быть IP-адресами</translation>
+        <translation>별칭에는 IP 주소를 사용할 수 없습니다</translation>
     </message>
     <message>
         <source>Contains invalid characters or is too long</source>
-        <translation>Содержит недопустимые символы или слишком длинный</translation>
+        <translation>유효하지 않은 문자가 포함되어 있거나 너무 깁니다</translation>
     </message>
 </context>
 <context>
     <name>validators::ComputerLineNameValidator</name>
     <message>
         <source>Computer name cannot be empty</source>
-        <translation type="unfinished">Имя компьютера не может быть пустым</translation>
+        <translation type="unfinished">컴퓨터 이름은 비워 둘 수 없습니다</translation>
     </message>
     <message>
         <source>Computer name cannot contain spaces</source>
-        <translation type="unfinished">Имя компьютера не может содержать пробелы</translation>
+        <translation type="unfinished">컴퓨터 이름에는 공백을 포함할 수 없습니다</translation>
     </message>
     <message>
         <source>Contains invalid characters or is too long</source>
-        <translation type="unfinished">Содержит недопустимые символы или слишком длинный</translation>
+        <translation type="unfinished">유효하지 않은 문자가 포함되어 있거나 너무 깁니다</translation>
     </message>
     <message>
         <source>A computer with this name already exists</source>
-        <translation type="unfinished">Компьютер с таким именем уже существует</translation>
+        <translation type="unfinished">동명의 컴퓨터가 이미 존재합니다</translation>
     </message>
 </context>
 </TS>
