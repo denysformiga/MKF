@@ -31,6 +31,20 @@ namespace {
 PasteRequestHandler g_handler;
 std::atomic<bool> g_swallowVUp{false};
 HWND g_window = nullptr;
+std::atomic<quint32> g_clipboardUpdates{0};
+bool g_listening = false;
+
+//! Window procedure of our message-only window: counts clipboard changes.
+//! The clipboard sequence number alone is not reliable for the elevated core
+//! started by the daemon, Deskflow itself relies on these notifications.
+LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+  if (message == WM_CLIPBOARDUPDATE) {
+    ++g_clipboardUpdates;
+    return 0;
+  }
+  return DefWindowProcW(hwnd, message, wParam, lParam);
+}
 
 bool classIs(HWND hwnd, const wchar_t *name)
 {
@@ -125,8 +139,27 @@ bool openClipboard()
 void init(PasteRequestHandler handler)
 {
   g_handler = std::move(handler);
-  // clipboard writes need an owner window
-  g_window = CreateWindowExW(0, L"STATIC", L"DeskflowFileShare", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+  // clipboard writes need an owner window, and it receives the clipboard change notifications
+  static const wchar_t *const className = L"DeskflowFileShareWindow";
+  WNDCLASSW windowClass{};
+  windowClass.lpfnWndProc = &windowProc;
+  windowClass.hInstance = GetModuleHandleW(nullptr);
+  windowClass.lpszClassName = className;
+  RegisterClassW(&windowClass);
+  g_window = CreateWindowExW(
+      0, className, L"DeskflowFileShare", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, windowClass.hInstance, nullptr
+  );
+  if (g_window == nullptr) {
+    LOG_WARN("file share: could not create the clipboard window, error %lu", GetLastError());
+  } else {
+    g_listening = AddClipboardFormatListener(g_window) != FALSE;
+    if (!g_listening)
+      LOG_WARN("file share: could not watch the clipboard, error %lu", GetLastError());
+  }
+  LOG_INFO(
+      "file share: watching the clipboard (sequence %lu, notifications %s)", GetClipboardSequenceNumber(),
+      g_listening ? "on" : "off"
+  );
   hooks::windowsKeyFilter() = &keyFilter;
 }
 
@@ -134,6 +167,9 @@ void shutdown()
 {
   hooks::windowsKeyFilter() = nullptr;
   if (g_window != nullptr) {
+    if (g_listening)
+      RemoveClipboardFormatListener(g_window);
+    g_listening = false;
     DestroyWindow(g_window);
     g_window = nullptr;
   }
@@ -141,15 +177,23 @@ void shutdown()
 
 quint64 clipboardChangeCount()
 {
-  return GetClipboardSequenceNumber();
+  // changes when either the sequence number or the notification count changes
+  return (static_cast<quint64>(g_clipboardUpdates.load()) << 32) | GetClipboardSequenceNumber();
 }
 
 QStringList clipboardFiles()
 {
   QStringList files;
-  if (!IsClipboardFormatAvailable(CF_HDROP) || !openClipboard())
+  if (!IsClipboardFormatAvailable(CF_HDROP))
     return files;
-  if (auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP)); drop != nullptr) {
+  if (!openClipboard()) {
+    LOG_WARN("file share: could not open the clipboard to read the copied files, error %lu", GetLastError());
+    return files;
+  }
+  auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP));
+  if (drop == nullptr)
+    LOG_WARN("file share: could not read the copied files from the clipboard, error %lu", GetLastError());
+  if (drop != nullptr) {
     const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
     for (UINT i = 0; i < count; ++i) {
       const UINT length = DragQueryFileW(drop, i, nullptr, 0);

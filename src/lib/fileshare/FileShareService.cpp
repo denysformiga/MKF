@@ -296,10 +296,15 @@ void FileShareService::pollClipboard()
 
   const QString staging = QDir::cleanPath(QDir::fromNativeSeparators(platform::stagingRoot()));
   QStringList files;
-  for (const auto &file : platform::clipboardFiles()) {
+  const QStringList clipboard = platform::clipboardFiles();
+  for (const auto &file : clipboard) {
     if (!isInside(file, staging))
       files.append(file);
   }
+  LOG_DEBUG(
+      "file share: clipboard changed, %d file(s), %d outside the incoming folder", static_cast<int>(clipboard.size()),
+      static_cast<int>(files.size())
+  );
   if (files.isEmpty())
     return;
 
