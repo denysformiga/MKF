@@ -372,8 +372,9 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Server::SwitchDelay || key == Server::SwitchDoubleTap)
     return 250;
 
+  // MKF: room for screenshots, a Retina screen is about 25 MB as a bitmap
   if (key == Server::ClipboardSize)
-    return 3; // 3 MiB
+    return 64; // 64 MiB
 
   return QVariant();
 }
