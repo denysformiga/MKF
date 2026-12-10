@@ -68,7 +68,6 @@ if [ ! -d "$WORK/Qt/$QT_VERSION/macos" ]; then
 fi
 
 step "Compilando"
-rm -rf "$SRC/build"
 cmake -S "$SRC" -B "$SRC/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14 \
