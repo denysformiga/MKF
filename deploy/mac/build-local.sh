@@ -77,7 +77,27 @@ cmake -S "$SRC" -B "$SRC/build" -G Ninja \
 cmake --build "$SRC/build" --config Release
 
 step "Gerando o .dmg (o macOS pode pedir para o Terminal controlar o Finder: permita)"
-cmake --build "$SRC/build" --config Release --target package
+# an MKF volume left mounted (an earlier .dmg) makes hdiutil fail, and
+# creating the .dmg is flaky anyway: unmount and retry, like the CI does
+for volume in /Volumes/MKF*; do
+  [ -d "$volume" ] && hdiutil detach -force "$volume" >/dev/null 2>&1 || true
+done
+packaged=0
+for attempt in 1 2 3 4 5; do
+  if cmake --build "$SRC/build" --config Release --target package; then
+    packaged=1
+    break
+  fi
+  echo "Falhou ao criar o .dmg (tentativa $attempt de 5), tentando de novo..."
+  for volume in /Volumes/MKF*; do
+    [ -d "$volume" ] && hdiutil detach -force "$volume" >/dev/null 2>&1 || true
+  done
+  sleep 3
+done
+if [ "$packaged" != 1 ]; then
+  echo "Não foi possível criar o .dmg. Ejete os volumes MKF no Finder e rode o comando de novo."
+  exit 1
+fi
 
 DMG=$(ls "$SRC"/build/mkf-*.dmg | head -n 1)
 echo
