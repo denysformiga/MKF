@@ -14,6 +14,11 @@
 
 set -euo pipefail
 
+# Everything runs inside main(), which bash reads whole before running it:
+# with "curl | bash", commands that read stdin (brew) would otherwise eat
+# the rest of the script.
+main() {
+
 QT_VERSION=6.12.1
 AQT_SOURCE="git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e"
 WORK="$HOME/mkf-build"
@@ -37,8 +42,10 @@ if ! command -v brew >/dev/null 2>&1; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
-step "Instalando openssl, cmake e ninja"
-brew install --quiet openssl cmake ninja
+# openssl@3: what Deskflow is built with; it does not change which openssl
+# version Homebrew links for the rest of the system
+step "Instalando openssl@3, cmake e ninja"
+brew install --quiet openssl@3 cmake ninja </dev/null
 
 mkdir -p "$WORK"
 
@@ -66,7 +73,7 @@ cmake -S "$SRC" -B "$SRC/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14 \
   -DCMAKE_PREFIX_PATH="$WORK/Qt/$QT_VERSION/macos" \
-  -DOPENSSL_ROOT_DIR="$(brew --prefix openssl)" \
+  -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)" \
   -DPACKAGE_VERSION_LABEL="${REF#v}"
 cmake --build "$SRC/build" --config Release
 
@@ -77,3 +84,6 @@ DMG=$(ls "$SRC"/build/mkf-*.dmg | head -n 1)
 echo
 echo "Pronto: $DMG"
 open -R "$DMG"
+}
+
+main "$@"
