@@ -34,6 +34,14 @@ quint64 clipboardChangeCount();
 //! The files currently on the clipboard, or an empty list.
 QStringList clipboardFiles();
 
+//! Command line argument of deskflow-core for printClipboardFiles().
+inline constexpr char kClipboardHelperArg[] = "--fileshare-clipboard-files";
+
+//! Helper mode (Windows): prints the files on the clipboard, one per line in
+//! UTF-8, and returns the exit code. The elevated core runs it as the logged
+//! on user, because SYSTEM does not see the files copied in Explorer.
+int printClipboardFiles();
+
 //! Puts files on the clipboard as if they had been copied (Windows: cut) in
 //! the file manager. Returns the clipboard change count after the write.
 quint64 writeClipboardFiles(const QStringList &paths);

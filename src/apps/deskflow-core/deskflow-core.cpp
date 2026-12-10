@@ -22,12 +22,15 @@
 #endif
 
 #include "fileshare/FileShareService.h"
+#include "fileshare/Platform.h"
 
 #include <QApplication>
 #include <QFileInfo>
 #include <QSharedMemory>
 #include <QTextStream>
 #include <QThread>
+
+#include <cstring>
 
 void qtMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
@@ -72,6 +75,10 @@ App *createApp(const CoreArgParser &parser, EventQueue &events, const QString &p
 int main(int argc, char **argv)
 {
 #if defined(Q_OS_WIN)
+  // helper started by the elevated core to read the clipboard as the user
+  if (argc == 2 && std::strcmp(argv[1], deskflow::fileshare::platform::kClipboardHelperArg) == 0)
+    return deskflow::fileshare::platform::printClipboardFiles();
+
   ArchMiscWindows::setInstanceWin32(GetModuleHandle(nullptr));
 #endif
 
