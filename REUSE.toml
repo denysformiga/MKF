@@ -35,13 +35,12 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = [
    "deploy/mac/dmg-background.tiff"
- , "deploy/mac/dmg-volume.icns"
  , "deploy/linux/org.deskflow.deskflow.png"
  , "deploy/windows/wix-banner.png"
  , "deploy/windows/wix-dialog.png"
  , "src/apps/res/icons/mkf-**/apps/64/io.github.denysformiga.mkf*.svg"
  , "src/apps/res/image/welcome.png"
- , "src/apps/res/MKF.icns"
+ , "src/apps/res/mkf-icon-1024.png"
  , "src/apps/res/deskflow.ico"
  , "src/apps/res/deskflow.qrc"
 ]

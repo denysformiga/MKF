@@ -31,8 +31,29 @@ elseif(BUILD_OSX_BUNDLE)
     @ONLY
   )
 
-  set(platform_extra ../res/${CMAKE_PROJECT_PROPER_NAME}.icns)
-  set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+  # build the .icns with Apple's own tools: macOS shows no icon for some
+  # .icns files written by other tools
+  set(_icon_png ${CMAKE_SOURCE_DIR}/src/apps/res/mkf-icon-1024.png)
+  set(_iconset ${CMAKE_CURRENT_BINARY_DIR}/${target}.iconset)
+  set(platform_extra ${CMAKE_CURRENT_BINARY_DIR}/${target}.icns)
+  set(_icon_commands)
+  foreach(_size 16 32 128 256 512)
+    math(EXPR _double "${_size} * 2")
+    list(APPEND _icon_commands
+      COMMAND sips -z ${_size} ${_size} ${_icon_png} --out ${_iconset}/icon_${_size}x${_size}.png
+      COMMAND sips -z ${_double} ${_double} ${_icon_png} --out ${_iconset}/icon_${_size}x${_size}@2x.png
+    )
+  endforeach()
+  add_custom_command(
+    OUTPUT ${platform_extra}
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${_iconset}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_iconset}
+    ${_icon_commands}
+    COMMAND iconutil -c icns ${_iconset} -o ${platform_extra}
+    DEPENDS ${_icon_png}
+    VERBATIM
+  )
+  set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources" GENERATED TRUE)
 endif()
 
 add_executable(${target} WIN32 MACOSX_BUNDLE

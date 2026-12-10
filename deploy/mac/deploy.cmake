@@ -34,7 +34,8 @@ if (OSX_BUNDLE)
       \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
     )")
   endif()
-  set(CPACK_PACKAGE_ICON "${MY_DIR}/dmg-volume.icns")
+  # the app icon, built by src/apps/deskflow-gui
+  set(CPACK_PACKAGE_ICON "${CMAKE_BINARY_DIR}/src/apps/deskflow-gui/${CMAKE_PROJECT_PROPER_NAME}.icns")
   set(CPACK_DMG_BACKGROUND_IMAGE "${MY_DIR}/dmg-background.tiff")
   set(CPACK_DMG_DS_STORE_SETUP_SCRIPT "${MY_DIR}/generate_ds_store.applescript")
   set(CPACK_DMG_VOLUME_NAME "${CMAKE_PROJECT_PROPER_NAME}")

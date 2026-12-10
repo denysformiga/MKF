@@ -133,7 +133,8 @@ def main():
     master = draw_icon(1024)
     res = ROOT / "src/apps/res"
     master.save(res / "deskflow.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
-    master.save(res / "MKF.icns")
+    # the macOS .icns is made from this PNG at build time with iconutil
+    master.save(res / "mkf-icon-1024.png")
     master.save(Path(sys.argv[2]) / "mkf-1024.png") if len(sys.argv) > 2 else None
 
     # WiX banner 493x58: logo on the right, like the original
