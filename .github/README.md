@@ -1,205 +1,135 @@
-# KMF
+<p align="center">
+  <img src="../src/apps/res/icons/mkf-light/apps/64/io.github.denysformiga.mkf.svg" width="96" alt="MKF">
+</p>
 
-**KMF** is a fork of [Deskflow](https://github.com/deskflow/deskflow) 1.27 that
-adds copy and paste of files between computers: copy files in Explorer or
-Finder, then paste them on the other computer with Ctrl+V / Cmd+V. Files go
-directly over the local network, encrypted with Deskflow's TLS certificates,
-and interrupted transfers resume.
+# MKF: Mouse, Keyboard & Files
 
-Changes from Deskflow:
+**MKF** junta dois apps em um só. Ele faz o que o [Deskflow](https://github.com/deskflow/deskflow)
+faz (um único mouse e teclado controlando vários computadores, como um KVM sem
+vídeo) e também o que um app de envio de arquivos pela rede local como o
+[LocalSend](https://localsend.org) faz, só que sem janela nem botão de enviar:
+você copia arquivos em um computador e cola no outro.
 
-- `src/lib/fileshare`: the file copy and paste module (new).
-- Renamed to KMF (name, icons, installer, settings folders) so it installs
-  next to Deskflow instead of replacing it.
-- The update check is off, since it would offer the official Deskflow.
+- Leve o mouse para a tela do outro computador e continue usando o mesmo
+  teclado e mouse.
+- Copie texto em um computador e cole no outro.
+- **Copie arquivos e pastas** no Explorer (Windows) ou no Finder (Mac) e cole com
+  Ctrl+V / Cmd+V no outro computador. Funciona nos dois sentidos, com arquivos
+  de qualquer tamanho.
 
-KMF is not made or endorsed by the Deskflow developers. Deskflow and KMF are
-licensed under the GPL 2.0 with the OpenSSL exception, see [LICENSE](../LICENSE).
-Installers are built by GitHub Actions and published under Releases.
+Tudo passa direto pela rede local, criptografado, sem nuvem e sem servidor de
+terceiros.
 
-The rest of this file is the original Deskflow README.
+## Como funciona o copiar e colar de arquivos
 
----
+1. Selecione arquivos ou pastas e copie (Ctrl+C no Explorer, Cmd+C no Finder).
+2. Leve o mouse para o outro computador e abra a pasta de destino no Explorer
+   ou no Finder.
+3. Cole (Ctrl+V ou Cmd+V). Uma janelinha no canto da tela mostra o progresso, a
+   velocidade e o tempo restante, com um botão para cancelar.
 
+Detalhes:
 
-**Deskflow** is a free and open source keyboard and mouse sharing app.
-Use the keyboard, mouse, or trackpad of one computer to control nearby computers,
-and work seamlessly between them.
-It's like a software KVM (but without the video).
-TLS encryption is enabled by default. Wayland is supported. Clipboard sharing is supported.
+- Vale sempre a cópia mais recente: se você copiar alguma coisa no próprio
+  computador depois, o Ctrl+V / Cmd+V volta a colar normalmente.
+- Se a conexão cair no meio, a transferência continua de onde parou.
+- Colar texto em caixas de texto (renomear um arquivo, a busca do Explorer ou
+  do Finder) continua funcionando normalmente.
+- Os arquivos vão por uma conexão própria (porta do MKF + 2, por padrão
+  24802), então arquivos grandes não travam o mouse.
+- A conexão usa TLS com os mesmos certificados e a mesma lista de
+  computadores confiáveis que o MKF já usa para o mouse e o teclado.
 
-> [!TIP]
->
-> **Chat with us**
->
-> - Main discussion on Matrix: [`#deskflow:matrix.org`](https://matrix.to/#/#deskflow:matrix.org) ([Matrix clients](https://matrix.org/ecosystem/clients/))
-> - Discussion also happens on IRC: `#deskflow` or `#deskflow-dev` on [Libera Chat](https://libera.chat/)
-> - Start a [new discussion](https://github.com/deskflow/deskflow/discussions) on our GitHub project.
+## Instalação
 
-## Download
+Baixe os instaladores na página de [Releases](https://github.com/denysformiga/KMF/releases).
 
-[![Downloads: Stable Release](https://img.shields.io/github/downloads/deskflow/deskflow/latest/total?style=for-the-badge&logo=github&label=Download%20Stable)](https://github.com/deskflow/deskflow/releases/latest)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[![Downloads: Continuous Build](https://img.shields.io/github/downloads/deskflow/deskflow/continuous/total?style=for-the-badge&logo=github&label=Download%20Continuous)](https://github.com/deskflow/deskflow/releases/continuous)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[![Download From Flathub](https://img.shields.io/flathub/downloads/org.deskflow.deskflow?style=for-the-badge&logo=flathub&label=Download%20from%20flathub)](https://flathub.org/apps/org.deskflow.deskflow)
+**Windows:** instale o `.msi`. O MKF roda como serviço para funcionar também
+na tela de login e nas janelas de administrador (UAC).
 
-> [!NOTE]
-> On Windows, you will need to install the
-> [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170#latest-microsoft-visual-c-redistributable-version).  
-> Download latest: [`vc_redist.x64.exe`](https://aka.ms/vc14/vc_redist.x64.exe) [`vc_redist.arm64.exe`](https://aka.ms/vc14/vc_redist.arm64.exe)
+**Mac (Apple Silicon):** abra o `.dmg` e arraste o MKF para Aplicativos. Como o
+app não tem assinatura da Apple:
 
-> [!TIP]
-> For macOS users, the easiest way to install and stay up to date is to use [Homebrew](https://brew.sh) with our [homebrew-tap](https://github.com/deskflow/homebrew-tap).
-> macOS reports unsigned apps as damaged. This occurs because we do not use an Apple certificate for notarization. Clear the quarantine attribute to run the app: `xattr -c Deskflow.app`
+1. Na primeira vez que abrir, o macOS vai bloquear. Vá em **Ajustes do Sistema
+   → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+2. Em **Privacidade e Segurança → Acessibilidade**, ative o MKF. Ele precisa
+   disso para controlar o mouse e o teclado e para perceber o Cmd+V no Finder.
 
-To use Deskflow, download one of our [packages](https://github.com/deskflow/deskflow/releases), install `deskflow` (from your package repository), or [build it](https://github.com/deskflow/deskflow/wiki/Building) from source.
+A cada nova versão instalada no Mac, remova e adicione o MKF de novo em
+Acessibilidade: o macOS trata cada versão sem assinatura como um app novo.
 
-## Stats
+## Configuração
 
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/deskflow/deskflow?logo=github)](https://github.com/deskflow/deskflow/commits/master/)
-[![GitHub top language](https://img.shields.io/github/languages/top/deskflow/deskflow?logo=github)](https://github.com/deskflow/deskflow/commits/master/)
-[![GitHub License](https://img.shields.io/github/license/deskflow/deskflow?logo=github)](LICENSE)
-[![REUSE status](https://api.reuse.software/badge/github.com/deskflow/deskflow)](https://api.reuse.software/info/github.com/deskflow/deskflow)
+1. No computador que tem o teclado e o mouse, escolha **Servidor**. Nos
+   outros, escolha **Cliente** e informe o nome ou o IP do servidor.
+2. Na primeira conexão, confirme a impressão digital (fingerprint) do
+   certificado quando o MKF pedir.
+3. Em **Configure Server**, arraste os computadores para a posição em que estão
+   na mesa.
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=deskflow_deskflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=deskflow_deskflow)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=deskflow_deskflow&metric=coverage)](https://sonarcloud.io/summary/new_code?id=deskflow_deskflow)
-[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=deskflow_deskflow&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=deskflow_deskflow)
-[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=deskflow_deskflow&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=deskflow_deskflow)
+### Telas de tamanhos diferentes
 
-[![CI](https://github.com/deskflow/deskflow/actions/workflows/continuous-integration.yml/badge.svg)](https://github.com/deskflow/deskflow/actions/workflows/continuous-integration.yml)
-[![CodeQL Analysis](https://github.com/deskflow/deskflow/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/deskflow/deskflow/actions/workflows/codeql-analysis.yml)
-[![SonarCloud Analysis](https://github.com/deskflow/deskflow/actions/workflows/sonarcloud-analysis.yml/badge.svg)](https://github.com/deskflow/deskflow/actions/workflows/sonarcloud-analysis.yml)
-
-## Contribute
-
-[![Good first issues](https://img.shields.io/github/issues/deskflow/deskflow/good%20first%20issue?label=good%20first%20issues&color=%2344cc11)](https://github.com/deskflow/deskflow/labels/good%20first%20issue)
-
-There are many ways to contribute to the Deskflow project.
-
-We're a friendly, active, and welcoming community focused on building a great app.
-
-Read our [Contributing](https://github.com/deskflow/deskflow/wiki/Contributing) page to get started.
-
-For instructions on building Deskflow, use the wiki page: [Building](https://github.com/deskflow/deskflow/wiki/Building)
-
-## Operating Systems
-
-We support all major operating systems, including Windows, macOS, Linux, and Unix-like BSD-derived.
-
-Windows 10 v1809 or higher is required.
-
-macOS 13 or higher is required to use our CI builds for Apple Silicon machines. macOS 12 or higher is required for Intel macs or local builds.
-
-Linux requires libei 1.3+ and libportal 0.8+ for the server/client. Additionally, Qt 6.7+ is required for the GUI.
-Linux users with systems not meeting these requirements should use flatpak in place of a native package.
-
-We officially support FreeBSD, and would also like to support: OpenBSD, NetBSD, DragonFly, Solaris.
-
-## Repology
-
-Repology monitors a huge number of package repositories and other sources comparing package
-versions across them and gathering other information.
-
-[![Repology](https://repology.org/badge/vertical-allrepos/deskflow.svg?columns=2&exclude_unsupported)](https://repology.org/project/deskflow/versions)
-
-## Installing on macOS
-
-When you install Deskflow on macOS, you need to allow accessibility access (Privacy & Security) to both the `Deskflow` app and the `deskflow` process.
-
-If using Sequoia, you may also need to allow `Deskflow` under Local Network‍ settings (Privacy & Security).
-When prompted by the OS, go to the settings and enable the access.
-
-If you are upgrading and you already have `Deskflow` or `deskflow`
-on the allowed list you will need to manually remove them before accessibility access can be granted to the new version.
-
-macOS users who download directly from releases may need to run `xattr -c /Applications/Deskflow.app` after copying the app to the `Applications` dir.
-
-It is recommended to install Deskflow using [Homebrew](https://brew.sh) from our [homebrew-tap](https://github.com/deskflow/homebrew-tap)
-
-To add our tap, run:
+A grade do **Configure Server** só liga bordas inteiras. Para alinhar telas de
+tamanhos diferentes (por exemplo, um notebook de 13" ao lado de um monitor de
+43"), use um arquivo de configuração próprio, marcando em
+**Settings → Use external config file**. Cada borda aceita um trecho, em
+porcentagem, contado de cima para baixo:
 
 ```
-brew tap deskflow/tap
+section: screens
+	PC:
+	MacBook:
+end
+
+section: links
+	PC:
+		left(65,100) = MacBook
+	MacBook:
+		right = PC(65,100)
+end
 ```
 
-Then install either:
+Nesse exemplo só os 35% de baixo da borda esquerda do monitor levam ao
+MacBook, como se as duas telas estivessem alinhadas pela parte de baixo.
 
-- Stable: `brew install deskflow`
-- Continuous: `brew install deskflow-dev`
+## Compatibilidade
 
-## Similar Projects
+- Copiar e colar arquivos: Windows 10/11 e macOS (Apple Silicon), nos dois
+  sentidos, usando o Explorer e o Finder.
+- Mouse, teclado e texto: tudo o que o Deskflow 1.27 suporta, incluindo
+  Linux. No Linux ainda não há copiar e colar de arquivos.
+- A atualização automática está desligada, porque ela oferecia a versão oficial
+  do Deskflow.
 
-In the open source developer community, similar projects collaborate for the improvement of all
-mouse and keyboard sharing tools. We aim for idea sharing and interoperability.
+## Para desenvolvedores
 
-- [**Lan Mouse**](https://github.com/feschber/lan-mouse) -
-  Rust implementation with the goal of having native front-ends and interoperability with
-  Deskflow/Synergy.
-- [**Synergy**](https://symless.com/synergy) -
-  Downstream commercial fork. Synergy sponsors Deskflow with financial support and contributes code ([learn more](https://github.com/deskflow/deskflow/wiki/Relationship-with-Synergy)).
-- [**Input Leap**](https://github.com/input-leap/input-leap) -
-  Inactive Deskflow/Synergy-derivative with the goal continuing Barrier development (now a dead fork).
+- O copiar e colar de arquivos fica em [`src/lib/fileshare`](../src/lib/fileshare):
+  - `FileShareService`: avisa o outro computador quando há arquivos copiados e
+    faz o download quando você cola.
+  - `Conn`: conexões TCP com TLS.
+  - `Transfer`: lista de arquivos e envio por streaming, com retomada.
+  - `PlatformWin` e `PlatformMac`: área de transferência e atalho de colar em
+    cada sistema.
+- O MKF no Windows roda elevado (como SYSTEM). Nesse modo ele não enxerga os
+  arquivos que o Explorer coloca na área de transferência, então lê a lista
+  com um processo auxiliar (`mkf-core --fileshare-clipboard-files`) que roda
+  como o usuário logado.
+- O GitHub Actions ([`build-installers.yml`](workflows/build-installers.yml))
+  gera o `.msi` do Windows e o `.dmg` do Mac a cada envio. Uma tag `v*`
+  publica os dois numa release.
+- Para compilar localmente, siga as instruções de build do
+  [Deskflow](https://github.com/deskflow/deskflow/wiki/Building): o processo é
+  o mesmo.
+- O ícone e as imagens do instalador são gerados por
+  [`deploy/brand/make_brand.py`](../deploy/brand/make_brand.py).
 
-## FAQ
+## Créditos e licença
 
-### Is Deskflow compatible with Synergy, Input Leap, or Barrier?
+O MKF é um fork do [Deskflow](https://github.com/deskflow/deskflow), que por
+sua vez descende do Synergy. Todo o compartilhamento de mouse, teclado e texto é
+trabalho dos desenvolvedores do Deskflow e do Synergy. O MKF não é feito nem
+endossado por eles.
 
-Yes, Deskflow has network compatibility with all forks:
-
-- Requires Deskflow >= v1.17.0.96
-- Deskflow will _just work_ with Input Leap and Barrier (server or client).
-- Connecting a Deskflow client to a Synergy 1 server will also _just work_.
-- To connect a Synergy 1 client, you need to select the Synergy protocol in the Deskflow server settings.
-
-_Note:_ Only Synergy 1 is compatible with Deskflow (Synergy 3 is not yet compatible).
-
-### Is Deskflow compatible with Lan Mouse?
-
-We would love to see compatibility with Lan Mouse. This may be quite an effort as currently the way they handle the generated input is very different.
-
-### If I want to solve issues in Deskflow do I need to contribute to a fork?
-
-We welcome PRs (pull requests) from the community. If you'd like to make a change, please feel
-free to [start a discussion](https://github.com/deskflow/deskflow/discussions) or
-[open a PR](https://github.com/deskflow/deskflow/wiki/Contributing).
-
-### Is clipboard sharing supported?
-
-Absolutely. The clipboard-sharing feature is a cornerstone feature of the product and we are
-committed to maintaining and improving that feature.
-
-### Is Wayland for Linux supported?
-
-Yes! Wayland (the Linux display server protocol aimed to become the successor of the X Window
-System) is an important platform for us.
-The [`libei`](https://gitlab.freedesktop.org/libinput/libei) and
-[`libportal`](https://github.com/flatpak/libportal) libraries enable
-Wayland support for Deskflow. We would like to give special thanks to Peter Hutterer,
-who is the author of `libei`, a major contributor to `libportal`, and the author of the Wayland
-implementation in Deskflow. Others such as Olivier Fourdan and Povilas Kanapickas helped with the
-Wayland implementation.
-
-Some features _may_ be unavailable or broken on Wayland. Please see the [known Wayland issues](https://github.com/deskflow/deskflow/discussions/7499).
-
-### Where did it all start?
-
-Deskflow was first created as Synergy in 2001 by Chris Schoeneman.
-Read about the [history of the project](https://github.com/deskflow/deskflow/wiki/History) on our
-wiki.
-
-## Meow'Dib (our mascot)
-
-![Meow'Dib](https://github.com/user-attachments/assets/726f695c-3dfb-4abd-875d-ed658f6c610f)
-
-## Deskflow Contributors
-
-[![Sponsored by Synergy](https://raw.githubusercontent.com/deskflow/deskflow-artwork/b2c72a3e60a42dee793bd47efc275b5ee0bdaa5f/misc/synergy-sponsor.svg)](https://symless.com/synergy)
-
-[Synergy](https://symless.com/synergy) sponsors the Deskflow project by contributing code and providing financial support ([learn more](https://github.com/deskflow/deskflow/wiki/Relationship-with-Synergy)).
-
-Deskflow is made by possible by these contributors.
-
- <a href = "https://github.com/deskflow/deskflow/graphs/contributors">
-   <img src = "https://contrib.rocks/image?repo=deskflow/deskflow"/>
- </a>
-
-## License
-
-This project is licensed under [GPL-2.0](LICENSE) with an [OpenSSL exception](../LICENSES/LicenseRef-OpenSSL-Exception.txt).
+O MKF é distribuído sob a mesma licença do Deskflow, a
+[GPL 2.0 com a exceção do OpenSSL](../LICENSE). O código-fonte completo está
+neste repositório.

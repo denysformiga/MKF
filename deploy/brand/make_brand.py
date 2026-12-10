@@ -1,6 +1,6 @@
-# SPDX-FileCopyrightText: (C) 2026 KMF
+# SPDX-FileCopyrightText: (C) 2026 MKF
 # SPDX-License-Identifier: MIT
-"""Generates the KMF icon and installer images.
+"""Generates the MKF icon and installer images.
 
 Usage: python make_brand.py <repo root>
 The same geometry (64x64 units) is written as SVG for Qt and drawn with
@@ -123,8 +123,8 @@ def font(size, bold=True):
 
 def main():
     icons = ROOT / "src/apps/res/icons"
-    fqdn = "io.github.denysformiga.kmf"
-    for theme, text in (("kmf-dark", "#fcfcfc"), ("kmf-light", "#232629")):
+    fqdn = "io.github.denysformiga.mkf"
+    for theme, text in (("mkf-dark", "#fcfcfc"), ("mkf-light", "#232629")):
         folder = icons / theme / "apps/64"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{fqdn}.svg").write_text(svg(True), encoding="utf-8", newline="\n")
@@ -133,8 +133,8 @@ def main():
     master = draw_icon(1024)
     res = ROOT / "src/apps/res"
     master.save(res / "deskflow.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
-    master.save(res / "KMF.icns")
-    master.save(Path(sys.argv[2]) / "kmf-1024.png") if len(sys.argv) > 2 else None
+    master.save(res / "MKF.icns")
+    master.save(Path(sys.argv[2]) / "mkf-1024.png") if len(sys.argv) > 2 else None
 
     # WiX banner 493x58: logo on the right, like the original
     banner = Image.new("RGBA", (493, 58), WHITE + (255,))
@@ -150,10 +150,10 @@ def main():
     dialog.paste(logo, ((164 - 72) // 2, 70), logo)
     d = ImageDraw.Draw(dialog)
     f = font(34)
-    tw = d.textlength("KMF", font=f)
-    d.text(((164 - tw) / 2, 160), "KMF", font=f, fill=WHITE)
+    tw = d.textlength("MKF", font=f)
+    d.text(((164 - tw) / 2, 160), "MKF", font=f, fill=WHITE)
     f2 = font(12, bold=False)
-    for i, line_text in enumerate(("Teclado, mouse", "e arquivos")):
+    for i, line_text in enumerate(("Mouse, Keyboard", "& Files")):
         tw = d.textlength(line_text, font=f2)
         d.text(((164 - tw) / 2, 210 + i * 17), line_text, font=f2, fill=WHITE)
     dialog.save(ROOT / "deploy/windows/wix-dialog.png")
@@ -164,7 +164,7 @@ def main():
     d = ImageDraw.Draw(bg)
     logo = draw_icon(40)
     bg.paste(logo, (24, 22), logo)
-    d.text((74, 26), "KMF", font=font(26), fill=WHITE)
+    d.text((74, 26), "MKF", font=font(26), fill=WHITE)
     d.rounded_rectangle([67, 117, 227, 277], radius=14, fill=(244, 244, 246))
     d.rounded_rectangle([373, 117, 533, 277], radius=14, fill=(244, 244, 246), outline=(220, 220, 224))
     text = "Arraste para Aplicativos para instalar."

@@ -640,7 +640,7 @@ void MainWindow::open()
   const auto kCriticalDialogDelay = 100;
   QTimer::singleShot(kCriticalDialogDelay, this, &messages::raiseCriticalDialog);
 
-  // KMF: the update check asks deskflow.org and would offer the official
+  // MKF: the update check asks deskflow.org and would offer the official
   // Deskflow, so it is off and the first run question is not shown
   if (!Settings::value(Settings::Gui::AutoUpdateCheck).isValid()) {
     Settings::setValue(Settings::Gui::AutoUpdateCheck, false);

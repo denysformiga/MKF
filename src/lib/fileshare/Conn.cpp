@@ -337,7 +337,7 @@ bool Conn::handshake(SSL_CTX *ctx, bool server, const TlsConfig &tls, QString &e
   FingerprintDatabase db;
   db.read(tls.trustedPeersDb);
   if (!db.isTrusted(fingerprint)) {
-    error = QStringLiteral("%1 is not a trusted KMF computer (fingerprint %2)")
+    error = QStringLiteral("%1 is not a trusted MKF computer (fingerprint %2)")
                 .arg(m_peerAddress, deskflow::formatSSLFingerprint(fingerprint.data, true));
     return false;
   }

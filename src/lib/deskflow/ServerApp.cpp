@@ -592,8 +592,8 @@ int ServerApp::start()
 const char *ServerApp::daemonName() const
 {
   if (deskflow::platform::isWindows())
-    return "KMF Server";
-  return "kmf-server";
+    return "MKF Server";
+  return "mkf-server";
 }
 
 void ServerApp::startNode()

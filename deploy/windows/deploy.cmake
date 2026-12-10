@@ -37,7 +37,7 @@ set(CPACK_PACKAGE_EXECUTABLES "${CMAKE_PROJECT_NAME}" "${CMAKE_PROJECT_PROPER_NA
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "${CMAKE_PROJECT_PROPER_NAME}")
 
 # Wix Specific Values
-# KMF has its own upgrade code: it installs next to (not over) Deskflow
+# MKF has its own upgrade code: it installs next to (not over) Deskflow
 set(CPACK_WIX_UPGRADE_GUID "BACD99E6-44FA-4650-B2DB-FBF750B283AD")
 set(CPACK_WIX_UI_BANNER "${MY_DIR}/wix-banner.png")
 set(CPACK_WIX_UI_DIALOG "${MY_DIR}/wix-dialog.png")

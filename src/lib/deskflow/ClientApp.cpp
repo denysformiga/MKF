@@ -94,8 +94,8 @@ void ClientApp::parseArgs()
 const char *ClientApp::daemonName() const
 {
   if (deskflow::platform::isWindows())
-    return "KMF Client";
-  return "kmf-client";
+    return "MKF Client";
+  return "mkf-client";
 }
 
 deskflow::Computer *ClientApp::createComputer()

@@ -39,9 +39,9 @@ path = [
  , "deploy/linux/org.deskflow.deskflow.png"
  , "deploy/windows/wix-banner.png"
  , "deploy/windows/wix-dialog.png"
- , "src/apps/res/icons/kmf-**/apps/64/io.github.denysformiga.kmf*.svg"
+ , "src/apps/res/icons/mkf-**/apps/64/io.github.denysformiga.mkf*.svg"
  , "src/apps/res/image/welcome.png"
- , "src/apps/res/KMF.icns"
+ , "src/apps/res/MKF.icns"
  , "src/apps/res/deskflow.ico"
  , "src/apps/res/deskflow.qrc"
 ]
@@ -49,12 +49,12 @@ SPDX-FileCopyrightText = "Deskflow Developers"
 SPDX-License-Identifier = "GPL-2.0-only"
 
 [[annotations]]
-path = "src/apps/res/icons/kmf-**/**/**/**.svg"
+path = "src/apps/res/icons/mkf-**/**/**/**.svg"
 SPDX-FileCopyrightText = "Kde Breeze Icons"
 SPDX-License-Identifier = "LGPL-2.1-only"
 
 [[annotations]]
-path = "src/apps/res/icons/kmf-**/index.theme"
+path = "src/apps/res/icons/mkf-**/index.theme"
 SPDX-FileCopyrightText = "Chris Rizzitello <sithlord48@gmail.com>"
 SPDX-License-Identifier = "LGPL-2.1-only"
 

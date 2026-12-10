@@ -24,7 +24,7 @@ VersionChecker::VersionChecker(QObject *parent) : QObject(parent), m_network{new
 
 void VersionChecker::checkLatest() const
 {
-  // KMF is a fork: deskflow.org would report the official Deskflow releases
+  // MKF is a fork: deskflow.org would report the official Deskflow releases
   qDebug("update check is not available in %s", kAppName);
   if (const bool disabled = true; disabled)
     return;
