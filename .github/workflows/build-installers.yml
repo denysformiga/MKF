@@ -1,0 +1,111 @@
+# Builds the Windows installer (.msi) and the macOS Apple Silicon disk image (.dmg)
+# of this Deskflow fork with file copy & paste between computers.
+# Pushing a tag such as v1.27.50 also publishes both files as a GitHub release.
+
+name: Build installers
+
+on:
+  push:
+    branches: [filecopy]
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_CONFIGURE: "cmake -Bbuild -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF"
+
+jobs:
+  build:
+    name: ${{ matrix.target.name }}
+    runs-on: ${{ matrix.target.runs-on }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: "windows-x64"
+            runs-on: "windows-2022"
+            config-args: "-G Ninja"
+            vcpkg-triplet: x64-windows-release
+            arch: "amd64"
+            qt-version: 6.12
+
+          - name: "macos-arm64"
+            runs-on: macos-15
+            qt-version: 6.12
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
+
+    steps:
+      - name: Checkout with tags
+        uses: sithlord48/fancy-checkout@v2
+
+      - name: Setup VC++ environment
+        if: ${{ runner.os == 'Windows' }}
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: ${{ matrix.target.arch }}
+          spectre: true
+
+      - name: Install dependencies
+        id: get-deps
+        uses: ./.github/actions/install-dependencies
+        with:
+          qt-version: ${{ matrix.target.qt-version }}
+          vcpkg-triplet: ${{ matrix.target.vcpkg-triplet }}
+
+      - name: Get version
+        uses: ./.github/actions/get-version
+
+      - name: Configure
+        run: ${{ env.CMAKE_CONFIGURE }} ${{ matrix.target.config-args }} ${{ steps.get-deps.outputs.vcpkg-cmake-config }} -DPACKAGE_VERSION_LABEL="${{ env.DESKFLOW_PACKAGE_VERSION }}"
+
+      - name: Build and package
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" != "macOS" ]; then
+            cmake --build build --config Release -j8 --target package
+          else
+            cmake --build build --config Release -j8
+            # creating the dmg sometimes fails on the hosted runners; retry
+            for i in $(seq 1 5); do
+              if cmake --build build --config Release -j8 --target package; then
+                exit 0
+              fi
+              echo "Package attempt $i failed"
+              sleep 2
+            done
+            exit 1
+          fi
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: deskflow-filecopy-${{ matrix.target.name }}
+          path: ${{ github.workspace }}/build/deskflow[-_]*.*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            Deskflow com copiar e colar de arquivos entre computadores.
+            Windows: instale o .msi. Mac (Apple Silicon): abra o .dmg e arraste o Deskflow para Aplicativos.

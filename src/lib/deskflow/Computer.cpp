@@ -6,6 +6,7 @@
  */
 
 #include "deskflow/Computer.h"
+#include "common/FileShareHooks.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/IPlatformComputer.h"
@@ -141,6 +142,8 @@ void Computer::enter(KeyModifierMask toggleMask)
 
   // now on computer
   m_entered = true;
+  deskflow::fileshare::hooks::isPrimary() = m_isPrimary;
+  deskflow::fileshare::hooks::cursorHere() = true;
 
   m_computer->enter();
   if (m_isPrimary) {
@@ -188,6 +191,7 @@ bool Computer::leave()
 
   // now not on computer
   m_entered = false;
+  deskflow::fileshare::hooks::cursorHere() = false;
 
   return true;
 }

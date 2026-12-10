@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: (C) 2026 Deskflow file copy fork
+# SPDX-License-Identifier: MIT
+
+find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Widgets)
+find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
+
+add_library(fileshare STATIC
+  Conn.cpp
+  Conn.h
+  FileShareService.cpp
+  FileShareService.h
+  Platform.h
+  ProgressPopup.cpp
+  ProgressPopup.h
+  Transfer.cpp
+  Transfer.h
+)
+
+if(WIN32)
+  target_sources(fileshare PRIVATE PlatformWin.cpp)
+  target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32)
+elseif(APPLE)
+  target_sources(fileshare PRIVATE PlatformMac.mm)
+  find_library(FILESHARE_COCOA Cocoa)
+  find_library(FILESHARE_APPSERVICES ApplicationServices)
+  target_link_libraries(fileshare PRIVATE ${FILESHARE_COCOA} ${FILESHARE_APPSERVICES})
+else()
+  target_sources(fileshare PRIVATE PlatformStub.cpp)
+endif()
+
+target_link_libraries(fileshare
+  PUBLIC
+    common
+    base
+    net
+    Qt6::Widgets
+    OpenSSL::SSL
+    OpenSSL::Crypto
+)
+
+option(BUILD_FILESHARE_SELFTEST "Build the file share self test" OFF)
+if(BUILD_FILESHARE_SELFTEST)
+  add_executable(fileshare-selftest selftest/fileshare-selftest.cpp)
+  target_link_libraries(fileshare-selftest fileshare net mt io base arch ${libs})
+  if(WIN32)
+    target_link_libraries(fileshare-selftest version)
+  endif()
+endif()

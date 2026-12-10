@@ -6,6 +6,7 @@
  */
 
 #include "platform/MSWindowsHook.h"
+#include "common/FileShareHooks.h"
 #include "base/DirectionTypes.h"
 #include "base/Log.h"
 #include "deskflow/DisplayException.h"
@@ -451,6 +452,15 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
   if (code >= 0) {
     // decode the message
     KBDLLHOOKSTRUCT *info = reinterpret_cast<KBDLLHOOKSTRUCT *>(lParam);
+
+    // file sharing: let the service swallow paste shortcuts while the
+    // cursor is on this computer (never while relaying to another computer)
+    if (auto filter = deskflow::fileshare::hooks::windowsKeyFilter().load();
+        filter != nullptr && (!g_isPrimary || g_mode != kHOOK_RELAY_EVENTS)) {
+      if (filter(info->vkCode, (info->flags & LLKHF_UP) != 0, info->dwExtraInfo)) {
+        return 1;
+      }
+    }
 
     bool const injected = info->flags & LLKHF_INJECTED;
     if (!g_isPrimary && injected) {

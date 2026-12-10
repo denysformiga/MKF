@@ -30,6 +30,7 @@ target_link_libraries(
   arch
   base
   client
+  fileshare
   io
   mt
   net

@@ -21,6 +21,8 @@
 #include "arch/win32/ArchMiscWindows.h"
 #endif
 
+#include "fileshare/FileShareService.h"
+
 #include <QApplication>
 #include <QFileInfo>
 #include <QSharedMemory>
@@ -127,11 +129,21 @@ int main(int argc, char **argv)
   );
   ipcServer->listen();
 
+  // copy files on one computer, paste them on the other
+  std::unique_ptr<deskflow::fileshare::FileShareService> fileShare;
+  if (coreApp != nullptr) {
+    using enum deskflow::fileshare::FileShareService::Role;
+    fileShare = std::make_unique<deskflow::fileshare::FileShareService>(parser.serverMode() ? Server : Client);
+    fileShare->start();
+  }
+
   QThread coreThread;
   QObject::connect(&coreThread, &QThread::finished, &app, &QApplication::quit);
   coreApp->run(coreThread);
 
   int exitCode = QApplication::exec();
+  if (fileShare)
+    fileShare->stop();
   coreThread.wait();
 
   if (exitCode == s_exitSuccess) {
