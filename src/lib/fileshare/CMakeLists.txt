@@ -1,6 +1,12 @@
 # SPDX-FileCopyrightText: (C) 2026 Deskflow file copy fork
 # SPDX-License-Identifier: MIT
 
+# Like src/lib/net: link OpenSSL statically on macOS, otherwise deskflow-core
+# depends on the build machine's Homebrew OpenSSL and fails to start.
+if(APPLE)
+  set(OPENSSL_USE_STATIC_LIBS TRUE)
+endif()
+
 find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Widgets)
 find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
 

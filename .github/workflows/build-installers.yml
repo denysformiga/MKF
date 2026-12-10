@@ -92,6 +92,16 @@ jobs:
             cmake --build build --config Release -j8 --target package
           else
             cmake --build build --config Release -j8
+            # the binaries must not depend on libraries of the build machine
+            ls build/bin/Deskflow.app/Contents/MacOS/deskflow-core
+            bad=0
+            for f in build/bin/Deskflow.app/Contents/MacOS/*; do
+              if otool -L "$f" | grep -E "/opt/homebrew|/usr/local"; then
+                echo "::error::$f links a library outside the app bundle"
+                bad=1
+              fi
+            done
+            [ $bad = 0 ] || exit 1
             # creating the dmg sometimes fails on the hosted runners; retry
             for i in $(seq 1 5); do
               if cmake --build build --config Release -j8 --target package; then
