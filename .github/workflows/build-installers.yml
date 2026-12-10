@@ -36,8 +36,20 @@ jobs:
             arch: "amd64"
             qt-version: 6.12
 
-          - name: "macos-arm64"
+          # Hosted Apple Silicon runners are often out of capacity, so the
+          # macOS build is tried on several images; any one that runs is enough.
+          - name: "macos-arm64-macos-15"
             runs-on: macos-15
+            qt-version: 6.12
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
+
+          - name: "macos-arm64-macos-14"
+            runs-on: macos-14
+            qt-version: 6.12
+            config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
+
+          - name: "macos-arm64-macos-26"
+            runs-on: macos-26
             qt-version: 6.12
             config-args: '-DCMAKE_OSX_ARCHITECTURES="arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14'
 
@@ -51,6 +63,14 @@ jobs:
         with:
           arch: ${{ matrix.target.arch }}
           spectre: true
+
+      - name: Use the newest Xcode
+        if: ${{ runner.os == 'macOS' }}
+        shell: bash
+        run: |
+          xc=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
+          echo "Using $xc"
+          sudo xcode-select -s "$xc"
 
       - name: Install dependencies
         id: get-deps
@@ -90,7 +110,8 @@ jobs:
           path: ${{ github.workspace }}/build/deskflow[-_]*.*
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # runs even if some of the macOS images never got a runner
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -99,8 +120,19 @@ jobs:
       - name: Download installers
         uses: actions/download-artifact@v8
         with:
-          path: dist
-          merge-multiple: true
+          path: artifacts
+
+      - name: Pick one installer per platform
+        shell: bash
+        run: |
+          mkdir dist
+          cp artifacts/deskflow-filecopy-windows-x64/* dist/
+          for d in artifacts/deskflow-filecopy-macos-arm64-*; do
+            cp "$d"/* dist/
+            break
+          done
+          ls -l dist
+          ls dist/*.msi && ls dist/*.dmg
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
