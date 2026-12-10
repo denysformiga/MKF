@@ -42,7 +42,7 @@ Detalhes:
 
 ## Instalação
 
-Baixe os instaladores na página de [Releases](https://github.com/denysformiga/KMF/releases).
+Baixe os instaladores na página de [Releases](https://github.com/denysformiga/MKF/releases).
 
 **Windows:** instale o `.msi`. O MKF roda como serviço para funcionar também
 na tela de login e nas janelas de administrador (UAC).

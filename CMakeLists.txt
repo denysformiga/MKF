@@ -94,7 +94,7 @@ project(
   mkf
   VERSION "${DESKFLOW_VERSION_MAJOR}.${DESKFLOW_VERSION_MINOR}.${DESKFLOW_VERSION_PATCH}.${DESKFLOW_VERSION_TWEAK}"
   DESCRIPTION "Mouse, Keyboard & Files: share mouse, keyboard and files between computers (based on Deskflow)"
-  HOMEPAGE_URL "https://github.com/denysformiga/KMF"
+  HOMEPAGE_URL "https://github.com/denysformiga/MKF"
   LANGUAGES C CXX
 )
 
@@ -103,7 +103,7 @@ set(CMAKE_PROJECT_PROPER_NAME "MKF")
 set(CMAKE_PROJECT_VENDOR "${CMAKE_PROJECT_PROPER_NAME}")
 # MKF is a fork of Deskflow: keep the Deskflow copyright
 set(CMAKE_PROJECT_COPYRIGHT "(C) 2026 MKF, (C) 2024-2026 Deskflow Devs")
-set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_PROPER_NAME} <https://github.com/denysformiga/KMF>")
+set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_PROPER_NAME} <https://github.com/denysformiga/MKF>")
 set(CMAKE_PROJECT_REV_FQDN "io.github.denysformiga.mkf")
 
 #Unset the vars used in the project call
