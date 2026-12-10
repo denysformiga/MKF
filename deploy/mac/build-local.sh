@@ -75,6 +75,7 @@ cmake -S "$SRC" -B "$SRC/build" -G Ninja \
   -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)" \
   -DPACKAGE_VERSION_LABEL="${REF#v}"
 cmake --build "$SRC/build" --config Release
+plutil -lint "$SRC/build/bin/MKF.app/Contents/Info.plist"
 
 step "Gerando o .dmg (o macOS pode pedir para o Terminal controlar o Finder: permita)"
 # an MKF volume left mounted (an earlier .dmg) makes hdiutil fail, and

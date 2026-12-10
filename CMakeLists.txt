@@ -93,7 +93,7 @@ endif()
 project(
   mkf
   VERSION "${DESKFLOW_VERSION_MAJOR}.${DESKFLOW_VERSION_MINOR}.${DESKFLOW_VERSION_PATCH}.${DESKFLOW_VERSION_TWEAK}"
-  DESCRIPTION "Mouse, Keyboard & Files: share mouse, keyboard and files between computers (based on Deskflow)"
+  DESCRIPTION "Mouse, Keyboard and Files: share mouse, keyboard and files between computers (based on Deskflow)"
   HOMEPAGE_URL "https://github.com/denysformiga/MKF"
   LANGUAGES C CXX
 )

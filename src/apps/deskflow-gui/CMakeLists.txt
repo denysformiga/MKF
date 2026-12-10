@@ -24,6 +24,13 @@ elseif(BUILD_OSX_BUNDLE)
   set(BUNDLE_ICON_FILE ${target}.icns)
   set(BUNDLE_INFO_STRING "${CMAKE_PROJECT_DESCRIPTION}")
   set(BUNDLE_COPYRIGHT "${CMAKE_PROJECT_COPYRIGHT}")
+  # the plist is XML: an unescaped & made it invalid, and macOS then showed
+  # no icon, called the app damaged and could not keep its permissions
+  foreach(_var BUNDLE_INFO_STRING BUNDLE_COPYRIGHT BUNDLE_BUNDLE_NAME BUNDLE_DISPLAY_NAME)
+    string(REPLACE "&" "&amp;" ${_var} "${${_var}}")
+    string(REPLACE "<" "&lt;" ${_var} "${${_var}}")
+    string(REPLACE ">" "&gt;" ${_var} "${${_var}}")
+  endforeach()
 
   configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/../res/deskflow.plist.in

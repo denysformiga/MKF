@@ -102,6 +102,8 @@ jobs:
               fi
             done
             [ $bad = 0 ] || exit 1
+            # the bundle must have a valid Info.plist (icon, identity, permissions)
+            plutil -lint build/bin/MKF.app/Contents/Info.plist
             # creating the dmg sometimes fails on the hosted runners; retry
             for i in $(seq 1 5); do
               if cmake --build build --config Release -j8 --target package; then
