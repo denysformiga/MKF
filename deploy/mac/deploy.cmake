@@ -9,15 +9,30 @@ set(OSX_BUNDLE ${BUILD_OSX_BUNDLE})
 set(OS_STRING "macos-${BUILD_ARCHITECTURE}")
 
 if (OSX_BUNDLE)
-  set(_codesign_identity "-")
   if (APPLE_CODESIGN_DEV)
-    set(_codesign_identity "${APPLE_CODESIGN_DEV}")
+    install(CODE "execute_process(COMMAND
+      ${DEPLOYQT}
+      \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
+      -hardened-runtime -timestamp \"-codesign=${APPLE_CODESIGN_DEV}\"
+    )")
+  else()
+    # Without a Developer ID the app is signed ad hoc. The Qt frameworks keep
+    # the Qt Team ID signature, and dyld refuses to load them into a hardened
+    # ad hoc binary ("different Team IDs"), so sign the whole bundle ad hoc
+    # without the hardened runtime.
+    install(CODE "execute_process(COMMAND
+      ${DEPLOYQT}
+      \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
+    )
+    execute_process(COMMAND codesign --force --deep --sign -
+      \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
+      COMMAND_ERROR_IS_FATAL ANY
+    )
+    execute_process(COMMAND codesign --verify --deep --strict --verbose=2
+      \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
+      COMMAND_ERROR_IS_FATAL ANY
+    )")
   endif()
-  install(CODE "execute_process(COMMAND
-    ${DEPLOYQT}
-    \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
-    -hardened-runtime -timestamp \"-codesign=${_codesign_identity}\"
-  )")
   set(CPACK_PACKAGE_ICON "${MY_DIR}/dmg-volume.icns")
   set(CPACK_DMG_BACKGROUND_IMAGE "${MY_DIR}/dmg-background.tiff")
   set(CPACK_DMG_DS_STORE_SETUP_SCRIPT "${MY_DIR}/generate_ds_store.applescript")
