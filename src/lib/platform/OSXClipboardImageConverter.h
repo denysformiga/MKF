@@ -30,6 +30,12 @@ public:
   //! PNG/TIFF to a 32-bit BI_RGB DIB
   std::string toIClipboard(const std::string &image) const override;
 
+  //! The image in a file (any type ImageIO reads: JPEG, HEIC, RAW...) as a
+  //! DIB, or an empty string when the file is not an image.
+  static std::string imageFileToDib(CFURLRef fileUrl);
+  //! True when ImageIO can read the file as an image.
+  static bool isImageFile(CFURLRef fileUrl);
+
 private:
   CFStringRef m_uti;
 };

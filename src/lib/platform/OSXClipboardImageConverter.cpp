@@ -21,6 +21,9 @@ namespace {
 constexpr quint32 kInfoHeaderSize = 40;
 constexpr quint32 kBiRgb = 0;
 constexpr size_t kMaxPixels = 100'000'000; // 400 MB as 32-bit pixels
+// larger images are scaled down so they fit the clipboard size limit
+// (4096 x 4096 x 4 bytes is 64 MB) and cross over without stalling the mouse
+constexpr size_t kMaxSide = 4096;
 
 //! Releases a Core Foundation object when it goes out of scope.
 template <typename T> class CfRef
@@ -117,13 +120,26 @@ std::string OSXClipboardImageConverter::fromIClipboard(const std::string &dib) c
   );
 }
 
-std::string OSXClipboardImageConverter::toIClipboard(const std::string &bytes) const
+namespace {
+
+//! Decodes the first image of \p source into a 32-bit bottom-up DIB.
+std::string sourceToDib(CGImageSourceRef source)
 {
-  CfRef<CFDataRef> input(makeData(bytes));
-  CfRef<CGImageSourceRef> source(CGImageSourceCreateWithData(input.get(), nullptr));
-  if (source.get() == nullptr)
+  if (source == nullptr || CGImageSourceGetCount(source) == 0)
     return std::string();
-  CfRef<CGImageRef> image(CGImageSourceCreateImageAtIndex(source.get(), 0, nullptr));
+
+  // let ImageIO apply the EXIF orientation and scale big photos down
+  const void *keys[] = {
+      kCGImageSourceCreateThumbnailFromImageAlways, kCGImageSourceCreateThumbnailWithTransform,
+      kCGImageSourceThumbnailMaxPixelSize
+  };
+  const int maxSide = static_cast<int>(kMaxSide);
+  CfRef<CFNumberRef> maxSideNumber(CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &maxSide));
+  const void *values[] = {kCFBooleanTrue, kCFBooleanTrue, maxSideNumber.get()};
+  CfRef<CFDictionaryRef> options(CFDictionaryCreate(
+      kCFAllocatorDefault, keys, values, 3, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks
+  ));
+  CfRef<CGImageRef> image(CGImageSourceCreateThumbnailAtIndex(source, 0, options.get()));
   if (image.get() == nullptr) {
     LOG_DEBUG("could not decode the pasteboard image");
     return std::string();
@@ -170,4 +186,30 @@ std::string OSXClipboardImageConverter::toIClipboard(const std::string &bytes) c
 
   LOG_DEBUG("converted pasteboard image %zux%zu to a bitmap", width, height);
   return dib;
+}
+
+} // namespace
+
+std::string OSXClipboardImageConverter::toIClipboard(const std::string &bytes) const
+{
+  CfRef<CFDataRef> input(makeData(bytes));
+  CfRef<CGImageSourceRef> source(CGImageSourceCreateWithData(input.get(), nullptr));
+  return sourceToDib(source.get());
+}
+
+bool OSXClipboardImageConverter::isImageFile(CFURLRef fileUrl)
+{
+  if (fileUrl == nullptr)
+    return false;
+  CfRef<CGImageSourceRef> source(CGImageSourceCreateWithURL(fileUrl, nullptr));
+  return source.get() != nullptr && CGImageSourceGetType(source.get()) != nullptr &&
+         CGImageSourceGetCount(source.get()) > 0;
+}
+
+std::string OSXClipboardImageConverter::imageFileToDib(CFURLRef fileUrl)
+{
+  if (fileUrl == nullptr)
+    return std::string();
+  CfRef<CGImageSourceRef> source(CGImageSourceCreateWithURL(fileUrl, nullptr));
+  return sourceToDib(source.get());
 }

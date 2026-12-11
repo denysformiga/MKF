@@ -16,6 +16,36 @@
 #include "platform/OSXClipboardUTF16Converter.h"
 #include "platform/OSXClipboardUTF8Converter.h"
 
+namespace {
+
+//! When files were copied in Finder, the pasteboard's only image is the file
+//! icon. Returns the first copied file if it is an image (to be released by
+//! the caller), so its picture is sent instead of the icon.
+CFURLRef copiedImageFile(PasteboardRef pasteboard, PasteboardItemID item)
+{
+  CFDataRef data = nullptr;
+  if (PasteboardCopyItemFlavorData(pasteboard, item, CFSTR("public.file-url"), &data) != noErr || data == nullptr)
+    return nullptr;
+  CFURLRef url = CFURLCreateWithBytes(
+      kCFAllocatorDefault, CFDataGetBytePtr(data), CFDataGetLength(data), kCFStringEncodingUTF8, nullptr
+  );
+  CFRelease(data);
+  if (url == nullptr)
+    return nullptr;
+  // Finder puts file reference URLs (file:///.file/id=...): resolve to a path
+  CFURLRef fileUrl = CFURLCreateFilePathURL(kCFAllocatorDefault, url, nullptr);
+  CFRelease(url);
+  if (fileUrl == nullptr)
+    return nullptr;
+  if (!OSXClipboardImageConverter::isImageFile(fileUrl)) {
+    CFRelease(fileUrl);
+    return nullptr;
+  }
+  return fileUrl;
+}
+
+} // namespace
+
 //
 // OSXClipboard
 //
@@ -146,6 +176,13 @@ bool OSXClipboard::has(Format format) const
   PasteboardItemID item;
   PasteboardGetItemIdentifier(m_pboard, (CFIndex)1, &item);
 
+  if (format == IClipboard::Format::Bitmap) {
+    if (CFURLRef file = copiedImageFile(m_pboard, item); file != nullptr) {
+      CFRelease(file);
+      return true;
+    }
+  }
+
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
     IOSXClipboardConverter *converter = *index;
     if (converter->getFormat() == format) {
@@ -173,6 +210,18 @@ std::string OSXClipboard::get(Format format) const
     return result;
 
   PasteboardGetItemIdentifier(m_pboard, (CFIndex)1, &item);
+
+  // an image file copied in Finder: send the picture, not the file icon
+  if (format == IClipboard::Format::Bitmap) {
+    if (CFURLRef file = copiedImageFile(m_pboard, item); file != nullptr) {
+      result = OSXClipboardImageConverter::imageFileToDib(file);
+      CFRelease(file);
+      if (!result.empty()) {
+        LOG_DEBUG("sending the image of the copied file");
+        return result;
+      }
+    }
+  }
 
   // find the converter for the first clipboard format we can handle
   IOSXClipboardConverter *converter = nullptr;
