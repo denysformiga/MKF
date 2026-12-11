@@ -13,7 +13,9 @@
 #include <QFile>
 #include <QJsonDocument>
 
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 
 namespace deskflow::fileshare {
@@ -130,15 +132,23 @@ void MicShare::serveAudio(const std::shared_ptr<Conn> &conn)
   }
   LOG_INFO("microphone: receiving the Mac's microphone");
   char buffer[4096];
+  long long received = 0;
+  int peak = 0;
   while (!m_stopping) {
     const auto n = conn->readSome(buffer, sizeof(buffer), 5000);
     if (n == -2)
       continue; // silence is fine, the source closes when done
     if (n <= 0)
       break;
+    // how loud the received audio is, for the log (samples may straddle reads)
+    for (int64_t i = (received % 2 == 0 ? 0 : 1); i + 1 < n; i += 2) {
+      const int sample = static_cast<int16_t>(static_cast<uint8_t>(buffer[i]) | (static_cast<uint8_t>(buffer[i + 1]) << 8));
+      peak = std::max(peak, std::abs(sample));
+    }
+    received += n;
     player->write(buffer, static_cast<std::size_t>(n));
   }
-  LOG_INFO("microphone: stream ended");
+  LOG_INFO("microphone: stream ended (%lld KB received, peak %d)", received / 1024, peak);
 }
 
 // ---------------------------------------------------------------- source

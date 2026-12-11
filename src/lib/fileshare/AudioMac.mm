@@ -10,6 +10,9 @@
 
 #import <AVFoundation/AVFoundation.h>
 
+#include <algorithm>
+#include <atomic>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -71,49 +74,69 @@ public:
   {
     *m_alive = false;
     @autoreleasepool {
-      if (m_observer != nil)
-        [[NSNotificationCenter defaultCenter] removeObserver:m_observer];
       stopEngine();
     }
+    LOG_INFO("microphone: captured %lld frames, peak %d", static_cast<long long>(m_stats->frames.load()),
+             m_stats->peak.load());
   }
 
-  bool startEngine(QString &error)
+  //! Starts on the current input device. With voice processing (noise and
+  //! echo reduction) first; if that yields only silence, again without it.
+  bool startEngine(bool voiceProcessing, QString &error)
   {
     @autoreleasepool {
+      m_voiceProcessing = voiceProcessing;
       m_engine = [[AVAudioEngine alloc] init];
       AVAudioInputNode *input = m_engine.inputNode;
 
-      // noise and echo reduction (the same processing FaceTime uses)
       NSError *nsError = nil;
-      if (![input setVoiceProcessingEnabled:YES error:&nsError])
-        LOG_WARN("microphone: voice processing unavailable: %s", nsError.localizedDescription.UTF8String);
-      if (@available(macOS 14.0, *)) {
-        // do not lower the volume of other apps while the microphone is lent
-        AVAudioVoiceProcessingOtherAudioDuckingConfiguration ducking;
-        ducking.enableAdvancedDucking = NO;
-        ducking.duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin;
-        input.voiceProcessingOtherAudioDuckingConfiguration = ducking;
+      if (voiceProcessing) {
+        if (![input setVoiceProcessingEnabled:YES error:&nsError]) {
+          LOG_WARN("microphone: voice processing unavailable: %s", nsError.localizedDescription.UTF8String);
+          m_voiceProcessing = false;
+        } else if (@available(macOS 14.0, *)) {
+          // do not lower the volume of other apps while the microphone is lent
+          AVAudioVoiceProcessingOtherAudioDuckingConfiguration ducking;
+          ducking.enableAdvancedDucking = NO;
+          ducking.duckingLevel = AVAudioVoiceProcessingOtherAudioDuckingLevelMin;
+          input.voiceProcessingOtherAudioDuckingConfiguration = ducking;
+        }
       }
 
       AVAudioFormat *inputFormat = [input outputFormatForBus:0];
+      if (inputFormat.sampleRate <= 0 || inputFormat.channelCount == 0) {
+        error = QStringLiteral("nenhum microfone disponível no Mac");
+        return false;
+      }
+      LOG_INFO("microphone: capturing %u channel(s) at %.0f Hz%s", static_cast<unsigned>(inputFormat.channelCount),
+               inputFormat.sampleRate, m_voiceProcessing ? " with voice processing" : "");
+
+      // keep the engine rendering: voice processing only delivers audio while
+      // its output side runs. The microphone goes to the mixer at volume 0.
+      AVAudioMixerNode *mixer = m_engine.mainMixerNode;
+      [m_engine connect:input to:mixer format:inputFormat];
+      mixer.outputVolume = 0;
+
       AVAudioFormat *targetFormat = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16
                                                                     sampleRate:kSampleRate
                                                                       channels:kChannels
                                                                    interleaved:YES];
       AVAudioConverter *converter = [[AVAudioConverter alloc] initFromFormat:inputFormat toFormat:targetFormat];
-      if (converter == nil || inputFormat.sampleRate <= 0) {
+      if (converter == nil) {
         error = QStringLiteral("formato do microfone não suportado");
         return false;
       }
+      converter.downmix = YES; // all channels into mono, not just the first one
 
       Callback callback = m_callback;
+      std::shared_ptr<Stats> stats = m_stats;
       [input installTapOnBus:0
                   bufferSize:static_cast<AVAudioFrameCount>(inputFormat.sampleRate / 100) // ~10 ms
                       format:inputFormat
                        block:^(AVAudioPCMBuffer *buffer, AVAudioTime *) {
                          const double ratio = kSampleRate / inputFormat.sampleRate;
                          const AVAudioFrameCount capacity =
-                             static_cast<AVAudioFrameCount>(buffer.frameLength * ratio) + 32;
+                             static_cast<AVAudioFrameCount>(buffer.frameLength * ratio) + 64;
                          AVAudioPCMBuffer *converted = [[AVAudioPCMBuffer alloc] initWithPCMFormat:targetFormat
                                                                                      frameCapacity:capacity];
                          __block BOOL consumed = NO;
@@ -129,22 +152,38 @@ public:
                                    *status = AVAudioConverterInputStatus_HaveData;
                                    return buffer;
                                  }];
-                         if (converted.frameLength > 0)
-                           callback(converted.int16ChannelData[0], converted.frameLength);
+                         const AVAudioFrameCount frames = converted.frameLength;
+                         if (frames == 0)
+                           return;
+                         const int16_t *samples = converted.int16ChannelData[0];
+                         int peak = 0;
+                         for (AVAudioFrameCount i = 0; i < frames; ++i)
+                           peak = std::max(peak, std::abs(static_cast<int>(samples[i])));
+                         stats->frames += frames;
+                         if (peak > stats->peak)
+                           stats->peak = peak;
+                         callback(samples, frames);
                        }];
 
       [m_engine prepare];
       if (![m_engine startAndReturnError:&nsError]) {
         error = QString::fromNSString(nsError.localizedDescription);
         [input removeTapOnBus:0];
+        m_engine = nil;
         return false;
       }
+      watchDeviceChanges();
+      checkForSilence();
       return true;
     }
   }
 
   void stopEngine()
   {
+    if (m_observer != nil) {
+      [[NSNotificationCenter defaultCenter] removeObserver:m_observer];
+      m_observer = nil;
+    }
     if (m_engine == nil)
       return;
     [m_engine.inputNode removeTapOnBus:0];
@@ -152,29 +191,60 @@ public:
     m_engine = nil;
   }
 
+private:
+  struct Stats
+  {
+    std::atomic<long long> frames{0};
+    std::atomic<int> peak{0};
+  };
+
   //! The input device changed (e.g. a headset was plugged in): start again on it.
   void watchDeviceChanges()
   {
+    std::shared_ptr<bool> alive = m_alive;
     m_observer = [[NSNotificationCenter defaultCenter]
         addObserverForName:AVAudioEngineConfigurationChangeNotification
                     object:m_engine
                      queue:nil
                 usingBlock:^(NSNotification *) {
-                  std::shared_ptr<bool> alive = m_alive;
                   dispatch_async(dispatch_get_main_queue(), ^{
                     if (!*alive)
                       return;
-                    QString error;
-                    stopEngine();
-                    if (!startEngine(error))
-                      LOG_WARN("microphone: could not restart: %s", qPrintable(error));
+                    LOG_INFO("microphone: input device changed, restarting");
+                    restart(m_voiceProcessing);
                   });
                 }];
   }
 
-private:
+  //! Voice processing can deliver only silence (or nothing) on some setups:
+  //! after 3 s without any sound, capture without it.
+  void checkForSilence()
+  {
+    if (!m_voiceProcessing)
+      return;
+    std::shared_ptr<bool> alive = m_alive;
+    const long long framesBefore = m_stats->frames;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+      if (!*alive || !m_voiceProcessing || m_stats->peak > 0)
+        return;
+      LOG_WARN("microphone: only silence with voice processing (%lld frames), capturing without it",
+               static_cast<long long>(m_stats->frames - framesBefore));
+      restart(false);
+    });
+  }
+
+  void restart(bool voiceProcessing)
+  {
+    stopEngine();
+    QString error;
+    if (!startEngine(voiceProcessing, error))
+      LOG_WARN("microphone: could not restart: %s", qPrintable(error));
+  }
+
   Callback m_callback;
   std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
+  std::shared_ptr<Stats> m_stats = std::make_shared<Stats>();
+  bool m_voiceProcessing = true;
   AVAudioEngine *m_engine = nil;
   id m_observer = nil;
 };
@@ -189,9 +259,8 @@ std::unique_ptr<Capture> Capture::start(Callback callback, QString &error)
     return nullptr;
   }
   auto capture = std::make_unique<EngineCapture>(std::move(callback));
-  if (!capture->startEngine(error))
+  if (!capture->startEngine(true, error))
     return nullptr;
-  capture->watchDeviceChanges();
   return capture;
 }
 
