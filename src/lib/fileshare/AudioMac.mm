@@ -81,8 +81,36 @@ public:
   }
 
   //! Starts on the current input device. With voice processing (noise and
-  //! echo reduction) first; if that yields only silence, again without it.
+  //! echo reduction) first; if that does not start (some devices refuse it,
+  //! Core Audio error -10875) or yields only silence, again without it.
   bool startEngine(bool voiceProcessing, QString &error)
+  {
+    struct Mode
+    {
+      bool voiceProcessing;
+      bool rendering;
+      const char *name;
+    };
+    static const Mode withProcessing[] = {
+        {true, true, "with voice processing"},
+        {true, false, "with voice processing, no output"},
+        {false, false, "without voice processing"},
+    };
+    static const Mode plain[] = {{false, false, "without voice processing"}};
+    const Mode *modes = voiceProcessing ? withProcessing : plain;
+    const int count = voiceProcessing ? 3 : 1;
+    for (int i = 0; i < count; ++i) {
+      if (tryStart(modes[i].voiceProcessing, modes[i].rendering, error))
+        return true;
+      LOG_WARN("microphone: could not start %s: %s", modes[i].name, qPrintable(error));
+      @autoreleasepool {
+        stopEngine();
+      }
+    }
+    return false;
+  }
+
+  bool tryStart(bool voiceProcessing, bool rendering, QString &error)
   {
     @autoreleasepool {
       m_voiceProcessing = voiceProcessing;
@@ -111,11 +139,14 @@ public:
       LOG_INFO("microphone: capturing %u channel(s) at %.0f Hz%s", static_cast<unsigned>(inputFormat.channelCount),
                inputFormat.sampleRate, m_voiceProcessing ? " with voice processing" : "");
 
-      // keep the engine rendering: voice processing only delivers audio while
-      // its output side runs. The microphone goes to the mixer at volume 0.
-      AVAudioMixerNode *mixer = m_engine.mainMixerNode;
-      [m_engine connect:input to:mixer format:inputFormat];
-      mixer.outputVolume = 0;
+      if (rendering) {
+        // keep the engine rendering: voice processing only delivers audio
+        // while its output side runs. The microphone goes to the mixer at
+        // volume 0 (the engine picks the format between them).
+        AVAudioMixerNode *mixer = m_engine.mainMixerNode;
+        [m_engine connect:input to:mixer format:nil];
+        mixer.outputVolume = 0;
+      }
 
       AVAudioFormat *targetFormat = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16
                                                                     sampleRate:kSampleRate
@@ -168,8 +199,6 @@ public:
       [m_engine prepare];
       if (![m_engine startAndReturnError:&nsError]) {
         error = QString::fromNSString(nsError.localizedDescription);
-        [input removeTapOnBus:0];
-        m_engine = nil;
         return false;
       }
       watchDeviceChanges();
