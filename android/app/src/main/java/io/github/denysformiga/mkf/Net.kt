@@ -216,7 +216,7 @@ object Discovery {
         return found.values.toList()
     }
 
-    private fun broadcastAddresses(): List<InetAddress> {
+    fun broadcastAddresses(): List<InetAddress> {
         val addresses = mutableListOf<InetAddress>()
         runCatching {
             for (networkInterface in NetworkInterface.getNetworkInterfaces()) {

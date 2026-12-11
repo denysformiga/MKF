@@ -91,6 +91,13 @@ private:
   void serveGet(const std::shared_ptr<Conn> &conn, const QJsonObject &message);
   void receiveFromPhone(const std::shared_ptr<Phone> &phone, const QJsonObject &offer);
 
+  //! Tells the connected phones that the computer is going to sleep, shutting
+  //! down or that MKF is closing (any thread; quick).
+  void announcePower(const QString &state);
+  //! What the phone needs to wake us and to reach us from outside the
+  //! local network: wired MAC addresses and IP addresses (Tailscale included).
+  static QJsonObject networkInfo();
+
   // main thread
   void pollOutbox();
   void announcePushes();

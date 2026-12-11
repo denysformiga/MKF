@@ -37,6 +37,8 @@ std::atomic<bool> g_swallowVUp{false};
 HWND g_window = nullptr;
 std::atomic<quint32> g_clipboardUpdates{0};
 bool g_listening = false;
+HWND g_powerWindow = nullptr;
+std::function<void(const QString &)> g_powerCallback;
 
 //! Window procedure of our message-only window: counts clipboard changes.
 //! The clipboard sequence number alone is not reliable for the elevated core
@@ -46,6 +48,19 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
   if (message == WM_CLIPBOARDUPDATE) {
     ++g_clipboardUpdates;
     return 0;
+  }
+  // only the hidden top level window gets these (message-only windows do not)
+  if (message == WM_POWERBROADCAST && g_powerCallback) {
+    if (wParam == PBT_APMSUSPEND)
+      g_powerCallback(QStringLiteral("sleep"));
+    else if (wParam == PBT_APMRESUMEAUTOMATIC)
+      g_powerCallback(QStringLiteral("resume"));
+    return TRUE;
+  }
+  if (message == WM_QUERYENDSESSION && g_powerCallback) {
+    if ((lParam & ENDSESSION_LOGOFF) == 0)
+      g_powerCallback(QStringLiteral("shutdown"));
+    return TRUE;
   }
   return DefWindowProcW(hwnd, message, wParam, lParam);
 }
@@ -169,6 +184,10 @@ void init(PasteRequestHandler handler)
 
 void shutdown()
 {
+  if (g_powerWindow != nullptr) {
+    DestroyWindow(g_powerWindow);
+    g_powerWindow = nullptr;
+  }
   hooks::windowsKeyFilter() = nullptr;
   if (g_window != nullptr) {
     if (g_listening)
@@ -561,6 +580,23 @@ quint64 writeClipboardText(const QString &text)
 QString osName()
 {
   return QStringLiteral("windows");
+}
+
+void watchPower(std::function<void(const QString &state)> callback)
+{
+  g_powerCallback = std::move(callback);
+  if (g_powerWindow == nullptr) {
+    // a hidden top level window of the class registered in init()
+    g_powerWindow = CreateWindowExW(
+        WS_EX_TOOLWINDOW, L"MKFFileShareWindow", L"MKFPower", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+        GetModuleHandleW(nullptr), nullptr
+    );
+  }
+}
+
+bool systemShuttingDown()
+{
+  return GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
 }
 
 void installSendTo(const QString &guiExe)

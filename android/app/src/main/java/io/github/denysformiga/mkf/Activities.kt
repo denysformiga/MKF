@@ -53,6 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -146,10 +147,24 @@ private fun MainScreen() {
     var address by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(Store.deviceName(context)) }
     var boot by remember { mutableStateOf(Store.startOnBoot(context)) }
+    var details by remember { mutableStateOf<Computer?>(null) }
+    var relay by remember { mutableStateOf(Store.relay(context)) }
+    var plug by remember { mutableStateOf(Store.plug(context)) }
+    var relayResult by remember { mutableStateOf("") }
+    var plugResult by remember { mutableStateOf("") }
 
     fun reload() {
         computers = Store.computers(context)
         MkfService.refresh(context)
+    }
+
+    fun wake(computer: Computer) {
+        dialog = "Ligando ${computer.name}…"
+        scope.launch(Dispatchers.IO) {
+            val ok = Power.wake(context, computer) { text -> scope.launch { dialog = text } }
+            if (ok) MkfService.refresh(context)
+            scope.launch { computers = Store.computers(context) }
+        }
     }
 
     fun search() = scope.launch {
@@ -177,6 +192,14 @@ private fun MainScreen() {
     }
 
     LaunchedEffect(Unit) { search() }
+    // the service updates the computers (addresses, MAC, power state): show it
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2000)
+            val latest = Store.computers(context)
+            if (latest != computers) computers = latest
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -191,17 +214,26 @@ private fun MainScreen() {
             Text("Nenhum ainda. Com o MKF aberto no computador e o celular no mesmo Wi-Fi, toque em Parear abaixo.")
         }
         for (computer in computers) {
+            val connected = Status.connected[computer.id] == true
             Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ComputerIcon(computer.os)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(computer.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (Status.connected[computer.id] == true) "Conectado" else "Desconectado (${computer.host})")
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ComputerIcon(computer.os)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(computer.name, style = MaterialTheme.typography.titleSmall)
+                            Text(Power.describeState(computer, connected))
+                        }
                     }
-                    TextButton(onClick = {
-                        Store.remove(context, computer.id)
-                        reload()
-                    }) { Text("Esquecer") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!connected) {
+                            Button(onClick = { wake(computer) }) { Text("Ligar") }
+                        }
+                        TextButton(onClick = { details = computer }) { Text("Detalhes") }
+                        TextButton(onClick = {
+                            Store.remove(context, computer.id)
+                            reload()
+                        }) { Text("Esquecer") }
+                    }
                 }
             }
         }
@@ -239,6 +271,74 @@ private fun MainScreen() {
         }) { Text("Parear") }
 
         Spacer(Modifier.height(8.dp))
+        Text("Ligar o PC fora de casa", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Em casa, o botão Ligar acorda o computador direto pelo Wi-Fi. Fora de casa ele usa a ponte: " +
+                "um computador da sua casa com o Tailscale e a ponte do MKF instalada (veja o README).",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedTextField(
+            value = relay.host, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { relay = relay.copy(host = it); Store.setRelay(context, relay) },
+            label = { Text("Endereço da ponte no Tailscale (IP ou nome)") },
+        )
+        OutlinedTextField(
+            value = relay.token, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { relay = relay.copy(token = it); Store.setRelay(context, relay) },
+            label = { Text("Código da ponte") },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = relay.configured, onClick = {
+                relayResult = "Testando…"
+                scope.launch(Dispatchers.IO) {
+                    val name = Power.relayHello(relay)
+                    scope.launch { relayResult = if (name != null) "Ponte OK ($name)" else "A ponte não respondeu" }
+                }
+            }) { Text("Testar ponte") }
+            Text(relayResult, Modifier.padding(start = 12.dp))
+        }
+
+        Spacer(Modifier.height(4.dp))
+        Text("Tomada do servidor (Tuya / Smart Life), opcional", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Se a ponte estiver desligada, o MKF liga a tomada dela, espera o servidor iniciar e então acorda o PC. " +
+                "Os dados vêm de um projeto na plataforma Tuya ligado ao app Smart Life (veja o README).",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedTextField(
+            value = plug.endpoint, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { plug = plug.copy(endpoint = it); Store.setPlug(context, plug) },
+            label = { Text("Servidor da Tuya (ex.: https://openapi.tuyaus.com)") },
+        )
+        OutlinedTextField(
+            value = plug.accessId, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { plug = plug.copy(accessId = it); Store.setPlug(context, plug) },
+            label = { Text("Access ID") },
+        )
+        OutlinedTextField(
+            value = plug.secret, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { plug = plug.copy(secret = it); Store.setPlug(context, plug) },
+            label = { Text("Access Secret") },
+        )
+        OutlinedTextField(
+            value = plug.deviceId, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = { plug = plug.copy(deviceId = it); Store.setPlug(context, plug) },
+            label = { Text("Device ID da tomada") },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(enabled = plug.configured, onClick = {
+                plugResult = "Testando…"
+                scope.launch(Dispatchers.IO) {
+                    val result = runCatching { Power.Tuya.status(plug) }
+                    scope.launch {
+                        plugResult = result.fold({ "Tomada OK ($it)" }, { it.message ?: "erro" })
+                    }
+                }
+            }) { Text("Testar tomada") }
+            Text(plugResult, Modifier.padding(start = 12.dp))
+        }
+
+        Spacer(Modifier.height(8.dp))
         Text("Este celular", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = name, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -273,11 +373,42 @@ private fun MainScreen() {
         }
     }
 
+    details?.let { computer ->
+        var mac by remember(computer.id) { mutableStateOf(computer.mac) }
+        AlertDialog(
+            onDismissRequest = { details = null },
+            title = { Text(computer.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = mac, singleLine = true, onValueChange = { mac = it },
+                        label = { Text("Endereço MAC (para ligar)") },
+                    )
+                    Text("Endereços: ${computer.hosts.joinToString()}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "O MAC vem do próprio computador (placa de rede com cabo). Mude só se usar outra placa.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    Store.update(context, computer.id) {
+                        it.copy(mac = mac.trim().uppercase(), macCustom = mac.trim().uppercase() != computer.mac)
+                    }
+                    computers = Store.computers(context)
+                    details = null
+                }) { Text("Salvar") }
+            },
+            dismissButton = { TextButton(onClick = { details = null }) { Text("Cancelar") } },
+        )
+    }
+
     dialog?.let { text ->
         AlertDialog(
             onDismissRequest = { dialog = null },
             confirmButton = { TextButton(onClick = { dialog = null }) { Text("OK") } },
-            title = { Text("Pareamento") },
+            title = { Text("MKF") },
             text = { Text(text) },
         )
     }

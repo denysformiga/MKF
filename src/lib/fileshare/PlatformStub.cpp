@@ -68,6 +68,15 @@ QString osName()
   return QStringLiteral("linux");
 }
 
+void watchPower(std::function<void(const QString &)>)
+{
+}
+
+bool systemShuttingDown()
+{
+  return false;
+}
+
 void installSendTo(const QString &)
 {
 }

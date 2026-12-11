@@ -183,12 +183,19 @@ class MkfService : Service() {
                         }
                         throw IOException(hello.optString("err"))
                     }
-                    val name = hello.optString("name", computer.name)
-                    val os = hello.optString("os", computer.os)
-                    if (name != computer.name || os != computer.os) {
-                        computer = computer.copy(name = name, os = os)
-                        Store.upsert(this@MkfService, computer)
-                    }
+                    val addrs = hello.optJSONArray("addrs")?.let { a -> (0 until a.length()).map { a.getString(it) } }
+                    val mac = Computer.preferredMac(hello.optJSONArray("macs"))
+                    Store.update(this@MkfService, computer.id) { saved ->
+                        saved.copy(
+                            name = hello.optString("name", saved.name),
+                            os = hello.optString("os", saved.os),
+                            host = computer.host,
+                            addrs = addrs ?: saved.addrs,
+                            mac = if (saved.macCustom || mac.isEmpty()) saved.mac else mac,
+                            state = "on",
+                            stateAt = System.currentTimeMillis(),
+                        )
+                    }?.let { computer = it }
                     Status.connected[computer.id] = true
                     updateStatus()
                     delay = 2000L
@@ -211,6 +218,12 @@ class MkfService : Service() {
                     Log.i("MKF", "${computer.name} (${computer.host}:${computer.port}): $e")
                 } finally {
                     link?.close()
+                    if (link != null) {
+                        // remember when it was last seen (unless it said it went to sleep or off)
+                        Store.update(this@MkfService, computer.id) {
+                            if (it.state == "on") it.copy(stateAt = System.currentTimeMillis()) else it
+                        }?.let { computer = it }
+                    }
                     link = null
                     Status.connected[computer.id] = false
                     updateStatus()
@@ -221,12 +234,25 @@ class MkfService : Service() {
             }
         }
 
-        /** The saved address, or find the computer again by its certificate when its address changed. */
+        /**
+         * The saved addresses (home network, then Tailscale), or find the
+         * computer again by its certificate when its address changed.
+         */
         private fun connect(): Link {
+            var failure: Exception? = null
+            for (host in computer.hosts) {
+                try {
+                    val link = Link.open(host, computer.port, computer.id)
+                    if (host != computer.host) computer = computer.copy(host = host)
+                    return link
+                } catch (e: WrongComputerException) {
+                    throw e
+                } catch (e: Exception) {
+                    failure = e
+                }
+            }
             try {
-                return Link.open(computer.host, computer.port, computer.id)
-            } catch (e: WrongComputerException) {
-                throw e
+                throw failure ?: IOException("sem endereço")
             } catch (e: Exception) {
                 val found = Discovery.scan(this@MkfService).firstOrNull { it.id == computer.id } ?: throw e
                 computer = computer.copy(host = found.host, port = found.port, name = found.name)
@@ -239,6 +265,12 @@ class MkfService : Service() {
             val snapshot = computer
             when (message.optString("t")) {
                 "push" -> executor.execute { receivePush(snapshot, message) }
+                "power" -> {
+                    val state = message.optString("state")
+                    Store.update(this@MkfService, snapshot.id) { it.copy(state = state, stateAt = System.currentTimeMillis()) }
+                        ?.let { computer = it }
+                    Status.log("${snapshot.name}: ${Power.describeState(computer, false)}")
+                }
                 "pull" -> executor.execute { servePull(snapshot, message) }
                 "received" -> uploads.remove(message.optString("id"))?.let { upload ->
                     notifyTransfer(upload.id.hashCode(), "Enviado para ${snapshot.name}", describe(upload.names))

@@ -81,7 +81,7 @@
        <item>
         <widget class="QCheckBox" name="cbAutoUpdate">
          <property name="text">
-          <string>Check for updates on startup</string>
+          <string notr="true">Iniciar o MKF com o sistema</string>
          </property>
         </widget>
        </item>

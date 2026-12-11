@@ -13,6 +13,9 @@
 #include <QProcess>
 #include <QStandardPaths>
 
+#include <atomic>
+#include <memory>
+
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 
@@ -235,6 +238,40 @@ quint64 writeClipboardText(const QString &text)
 QString osName()
 {
   return QStringLiteral("macos");
+}
+
+namespace {
+std::atomic<bool> g_shuttingDown{false};
+}
+
+void watchPower(std::function<void(const QString &state)> callback)
+{
+  auto shared = std::make_shared<std::function<void(const QString &)>>(std::move(callback));
+  NSNotificationCenter *center = [[NSWorkspace sharedWorkspace] notificationCenter];
+  [center addObserverForName:NSWorkspaceWillSleepNotification
+                      object:nil
+                       queue:[NSOperationQueue mainQueue]
+                  usingBlock:^(NSNotification *) {
+                    (*shared)(QStringLiteral("sleep"));
+                  }];
+  [center addObserverForName:NSWorkspaceDidWakeNotification
+                      object:nil
+                       queue:[NSOperationQueue mainQueue]
+                  usingBlock:^(NSNotification *) {
+                    (*shared)(QStringLiteral("resume"));
+                  }];
+  [center addObserverForName:NSWorkspaceWillPowerOffNotification
+                      object:nil
+                       queue:[NSOperationQueue mainQueue]
+                  usingBlock:^(NSNotification *) {
+                    g_shuttingDown = true;
+                    (*shared)(QStringLiteral("shutdown"));
+                  }];
+}
+
+bool systemShuttingDown()
+{
+  return g_shuttingDown;
 }
 
 void installSendTo(const QString &)

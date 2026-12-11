@@ -12,19 +12,59 @@ import androidx.core.graphics.drawable.IconCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A paired computer. [id] is the SHA-256 of its certificate (hex). */
-data class Computer(val id: String, val name: String, val os: String, val host: String, val port: Int) {
+/**
+ * A paired computer. [id] is the SHA-256 of its certificate (hex).
+ * [addrs] are all its addresses (Tailscale included), to reach it away from home.
+ * [mac] wakes it (Wake-on-LAN): reported by the computer unless [macCustom].
+ * [state] is what the computer said last: "on", "sleep", "shutdown" or "closed", at [stateAt].
+ */
+data class Computer(
+    val id: String,
+    val name: String,
+    val os: String,
+    val host: String,
+    val port: Int,
+    val addrs: List<String> = emptyList(),
+    val mac: String = "",
+    val macCustom: Boolean = false,
+    val state: String = "",
+    val stateAt: Long = 0,
+) {
     val isMac get() = os == "macos"
+
+    /** Where to try connecting: the last address that worked first. */
+    val hosts get() = (listOf(host) + addrs).filter { it.isNotBlank() }.distinct()
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("os", os).put("host", host).put("port", port)
+        .put("addrs", JSONArray(addrs)).put("mac", mac).put("macCustom", macCustom)
+        .put("state", state).put("stateAt", stateAt)
 
     companion object {
         fun fromJson(o: JSONObject) = Computer(
             o.getString("id"), o.optString("name"), o.optString("os"), o.optString("host"),
             o.optInt("port", Discovery.DEFAULT_PORT),
+            o.optJSONArray("addrs")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+            o.optString("mac"), o.optBoolean("macCustom"), o.optString("state"), o.optLong("stateAt"),
         )
+
+        /** The MAC to wake a computer with, from the cards it reports: wired first. */
+        fun preferredMac(cards: JSONArray?): String {
+            if (cards == null) return ""
+            val list = (0 until cards.length()).map { cards.getJSONObject(it) }
+            return (list.firstOrNull { !it.optBoolean("wifi") } ?: list.firstOrNull())?.optString("mac").orEmpty()
+        }
     }
+}
+
+/** The relay at home (see relay/ in the repository), reached over Tailscale. */
+data class Relay(val host: String, val token: String) {
+    val configured get() = host.isNotBlank() && token.isNotBlank()
+}
+
+/** A Tuya / Smart Life smart plug, switched through the Tuya cloud API. */
+data class Plug(val endpoint: String, val accessId: String, val secret: String, val deviceId: String) {
+    val configured get() = endpoint.isNotBlank() && accessId.isNotBlank() && secret.isNotBlank() && deviceId.isNotBlank()
 }
 
 object Store {
@@ -54,6 +94,31 @@ object Store {
     fun remove(context: Context, id: String) = save(context, computers(context).filter { it.id != id })
 
     fun find(context: Context, id: String?) = computers(context).firstOrNull { it.id == id }
+
+    /** Changes a saved computer, if it is still paired. */
+    @Synchronized
+    fun update(context: Context, id: String, change: (Computer) -> Computer): Computer? {
+        val current = find(context, id) ?: return null
+        val updated = change(current)
+        if (updated != current) upsert(context, updated)
+        return updated
+    }
+
+    fun relay(context: Context) = prefs(context).let { Relay(it.getString("relayHost", "")!!, it.getString("relayToken", "")!!) }
+
+    fun setRelay(context: Context, relay: Relay) =
+        prefs(context).edit().putString("relayHost", relay.host.trim()).putString("relayToken", relay.token.trim()).apply()
+
+    fun plug(context: Context) = prefs(context).let {
+        Plug(
+            it.getString("plugEndpoint", "https://openapi.tuyaus.com")!!, it.getString("plugAccessId", "")!!,
+            it.getString("plugSecret", "")!!, it.getString("plugDevice", "")!!,
+        )
+    }
+
+    fun setPlug(context: Context, plug: Plug) = prefs(context).edit()
+        .putString("plugEndpoint", plug.endpoint.trim()).putString("plugAccessId", plug.accessId.trim())
+        .putString("plugSecret", plug.secret.trim()).putString("plugDevice", plug.deviceId.trim()).apply()
 
     fun deviceName(context: Context): String =
         prefs(context).getString("name", null)

@@ -69,6 +69,14 @@ QString osName();
 //! (macOS uses a Finder service declared by the app bundle).
 void installSendTo(const QString &guiExe);
 
+//! Calls \p callback with "sleep", "resume" or "shutdown" when the computer is
+//! about to sleep, has woken up or is shutting down (on the main thread, or
+//! on a system thread right before sleeping: keep it short).
+void watchPower(std::function<void(const QString &state)> callback);
+
+//! True while the computer is shutting down or restarting.
+bool systemShuttingDown();
+
 //! Runs a program as the logged in user (Windows: the core may run as SYSTEM)
 //! and waits at most \p timeoutMs. Returns its exit code, or -1.
 int runUserProgram(const QString &program, const QStringList &arguments, int timeoutMs);

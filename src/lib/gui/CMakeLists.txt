@@ -11,6 +11,7 @@ if(APPLE)
     OSXHelpers.h
     OSXHelpers.mm
     SendToPhoneMac.mm
+    StartWithSystemMac.mm
   )
 endif()
 
@@ -31,6 +32,8 @@ add_library(${target} STATIC
   Messages.h
   SendToPhone.cpp
   SendToPhone.h
+  StartWithSystem.cpp
+  StartWithSystem.h
   StyleUtils.h
   TlsUtility.cpp
   TlsUtility.h
@@ -127,3 +130,9 @@ target_link_libraries(${target}
     net
     Qt6::Widgets
 )
+
+if(APPLE)
+  # login item (start with the system)
+  find_library(SERVICE_MANAGEMENT_LIBRARY ServiceManagement)
+  target_link_libraries(${target} PRIVATE ${SERVICE_MANAGEMENT_LIBRARY})
+endif()

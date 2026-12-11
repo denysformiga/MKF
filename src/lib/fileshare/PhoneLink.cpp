@@ -21,10 +21,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkDatagram>
+#include <QNetworkInterface>
 #include <QTimer>
 #include <QUdpSocket>
 #include <QUuid>
 
+#include <algorithm>
 #include <chrono>
 #include <thread>
 
@@ -122,8 +124,80 @@ bool PhoneLink::isPhoneMessage(const QJsonObject &message)
          type == QStringLiteral("pget") || type == QStringLiteral("pput");
 }
 
+QJsonObject PhoneLink::networkInfo()
+{
+  QJsonArray macs;
+  QJsonArray addresses;
+  const QHostAddress tailscale(QStringLiteral("100.64.0.0"));
+  for (const auto &interface : QNetworkInterface::allInterfaces()) {
+    const auto flags = interface.flags();
+    if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning) ||
+        flags.testFlag(QNetworkInterface::IsLoopBack))
+      continue;
+    bool lanAddress = false;
+    for (const auto &entry : interface.addressEntries()) {
+      const QHostAddress ip = entry.ip();
+      if (ip.protocol() != QAbstractSocket::IPv4Protocol)
+        continue;
+      addresses.append(ip.toString());
+      if (!ip.isInSubnet(tailscale, 10) && !ip.isLinkLocal())
+        lanAddress = true;
+    }
+    // Wake-on-LAN needs the MAC of a real network card on the local network,
+    // not of a virtual one (Hyper-V, WSL, VirtualBox, VMware, Docker)
+    const QString mac = interface.hardwareAddress().toUpper();
+    static const QStringList virtualNames = {
+        QStringLiteral("vEthernet"), QStringLiteral("Hyper-V"), QStringLiteral("VirtualBox"), QStringLiteral("VMware"),
+        QStringLiteral("WSL"),       QStringLiteral("Docker"),  QStringLiteral("vboxnet"),    QStringLiteral("bridge")
+    };
+    static const QStringList virtualVendors = {
+        QStringLiteral("00:15:5D"), QStringLiteral("08:00:27"), QStringLiteral("00:50:56"),
+        QStringLiteral("00:0C:29"), QStringLiteral("00:05:69"), QStringLiteral("02:42:")
+    };
+    const QString name = interface.humanReadableName();
+    const bool isVirtual =
+        std::any_of(virtualNames.begin(), virtualNames.end(), [&](const QString &v) { return name.contains(v, Qt::CaseInsensitive); }) ||
+        std::any_of(virtualVendors.begin(), virtualVendors.end(), [&](const QString &v) { return mac.startsWith(v); });
+    const bool physical = !isVirtual &&
+                          (interface.type() == QNetworkInterface::Ethernet || interface.type() == QNetworkInterface::Wifi);
+    if (lanAddress && physical && mac.count(QLatin1Char(':')) == 5 && mac != QStringLiteral("00:00:00:00:00:00")) {
+      QJsonObject card;
+      card[QStringLiteral("mac")] = mac;
+      card[QStringLiteral("wifi")] = interface.type() == QNetworkInterface::Wifi;
+      card[QStringLiteral("name")] = interface.humanReadableName();
+      macs.append(card);
+    }
+  }
+  QJsonObject info;
+  info[QStringLiteral("macs")] = macs;
+  info[QStringLiteral("addrs")] = addresses;
+  return info;
+}
+
+void PhoneLink::announcePower(const QString &state)
+{
+  std::vector<std::shared_ptr<Phone>> phones;
+  {
+    std::scoped_lock lock(m_mutex);
+    for (const auto &[id, phone] : m_phones)
+      phones.push_back(phone);
+  }
+  QJsonObject message;
+  message[QStringLiteral("t")] = QStringLiteral("power");
+  message[QStringLiteral("state")] = state;
+  for (const auto &phone : phones)
+    sendTo(phone, message);
+  if (!phones.empty())
+    LOG_INFO("phone link: told %d phone(s): %s", static_cast<int>(phones.size()), qPrintable(state));
+}
+
 void PhoneLink::start(bool ownListener)
 {
+  platform::watchPower([this](const QString &state) {
+    if (state != QStringLiteral("resume"))
+      announcePower(state);
+  });
+
   m_discovery = new QUdpSocket(this);
   if (m_discovery->bind(QHostAddress::AnyIPv4, static_cast<quint16>(m_port + 1), QUdpSocket::ShareAddress)) {
     connect(m_discovery, &QUdpSocket::readyRead, this, &PhoneLink::answerDiscovery);
@@ -160,6 +234,8 @@ void PhoneLink::start(bool ownListener)
 
 void PhoneLink::stop()
 {
+  if (!m_stopping)
+    announcePower(platform::systemShuttingDown() ? QStringLiteral("shutdown") : QStringLiteral("closed"));
   m_stopping = true;
   if (m_listener)
     m_listener->close();
@@ -316,6 +392,9 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
   hello[QStringLiteral("name")] = m_localName;
   hello[QStringLiteral("os")] = platform::osName();
   hello[QStringLiteral("fp")] = QString::fromLatin1(m_fingerprint.toHex());
+  const QJsonObject network = networkInfo();
+  hello[QStringLiteral("macs")] = network.value(QStringLiteral("macs"));
+  hello[QStringLiteral("addrs")] = network.value(QStringLiteral("addrs"));
   sendTo(phone, hello);
   LOG_INFO("phone link: %s connected from %s", qPrintable(phone->name), qPrintable(conn->peerAddress()));
   QMetaObject::invokeMethod(this, [this] { announcePushes(); }, Qt::QueuedConnection);
@@ -633,6 +712,7 @@ void PhoneLink::answerDiscovery()
     reply[QStringLiteral("os")] = platform::osName();
     reply[QStringLiteral("port")] = m_port;
     reply[QStringLiteral("fp")] = QString::fromLatin1(m_fingerprint.toHex());
+    reply[QStringLiteral("macs")] = networkInfo().value(QStringLiteral("macs"));
     m_discovery->writeDatagram(toLine(reply), datagram.senderAddress(), static_cast<quint16>(datagram.senderPort()));
   }
 }

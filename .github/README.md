@@ -67,6 +67,65 @@ O app só fica conectado enquanto a tela do celular está ligada, então quase n
 gasta bateria. O que for enviado com a tela apagada chega quando você ligar a
 tela. Se o computador ainda não tiver chegado em 24 horas, o envio é descartado.
 
+## Ligar o PC pelo celular (Wake-on-LAN)
+
+No app do celular, cada computador mostra se está **Ligado**, **Dormindo** ou
+**Desligado** e tem o botão **Ligar**:
+
+- **Em casa:** o botão acorda o computador direto pelo Wi-Fi. O endereço MAC
+  vem do próprio computador (placa de rede com cabo); dá para mudar em
+  **Detalhes**.
+- **Fora de casa:** o celular precisa de uma **ponte**, um computador da sua
+  casa com o [Tailscale](https://tailscale.com) que recebe o pedido e acorda o
+  PC na rede local. O status de fora de casa vem pelo Tailscale (instale-o
+  também no PC).
+- **Ponte desligada:** se ela estiver numa tomada inteligente Tuya / Smart
+  Life, o MKF liga a tomada, espera a ponte iniciar e só então acorda o PC.
+  Tudo com um toque só.
+
+Antes de dormir ou desligar, o MKF do computador avisa os celulares
+conectados. Se o celular estava com a tela apagada nessa hora, ele mostra
+"Sem resposta" com o horário em que viu o computador pela última vez.
+
+### Instalar a ponte (Linux com systemd)
+
+No computador-ponte, com o Tailscale já instalado e conectado:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/denysformiga/MKF/filecopy/relay/install.sh | sudo bash
+```
+
+O instalador mostra o **endereço** (IP do Tailscale) e o **código** da ponte.
+Copie os dois para "Ligar o PC fora de casa" no app. A ponte liga sozinha com o
+computador e só aceita pedidos que chegam pelo Tailscale com esse código.
+
+### Tomada Tuya / Smart Life (opcional)
+
+1. Crie uma conta em [platform.tuya.com](https://platform.tuya.com) e um
+   projeto em **Cloud → Development → Create Cloud Project**, do tipo "Smart
+   Home". Escolha o data center da sua conta do Smart Life; no Brasil
+   normalmente é "Western America".
+2. No projeto, abra **Devices → Link App Account** e leia o QR code com o app
+   Smart Life (Eu → ícone de leitura no canto).
+3. Copie para o app do MKF:
+   - **Access ID** e **Access Secret**: na página do projeto ("Overview");
+   - **Device ID**: na lista de dispositivos do projeto;
+   - **Servidor**: `https://openapi.tuyaus.com` para Western America, ou
+     `https://openapi.tuyaeu.com` para Europa.
+4. Toque em **Testar tomada**: ele mostra o estado atual dela.
+
+O plano gratuito da Tuya pode pedir renovação de tempos em tempos, feita no
+próprio site.
+
+### No PC
+
+- O Wake-on-LAN precisa estar ativo na BIOS e na placa de rede (Gerenciador de
+  Dispositivos → placa de rede → Gerenciamento de Energia e "Wake on Magic
+  Packet"). Se outro app já acorda o seu PC, isso já está certo.
+- Para ligar o PC **desligado** (e não só dormindo), desative a
+  "Inicialização rápida" do Windows (Opções de Energia → Escolher a função dos
+  botões de energia).
+
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/denysformiga/MKF/releases).
@@ -84,6 +143,9 @@ app não tem assinatura da Apple:
 
 A cada nova versão instalada no Mac, remova e adicione o MKF de novo em
 Acessibilidade: o macOS trata cada versão sem assinatura como um app novo.
+
+Em **Settings**, a opção **Iniciar o MKF com o sistema** abre o app ao entrar
+no Windows ou no Mac.
 
 ## Configuração
 
