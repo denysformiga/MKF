@@ -27,6 +27,7 @@ class QTimer;
 namespace deskflow::fileshare {
 
 struct ReceiveJob;
+class PhoneLink;
 class ProgressPopup;
 
 //! Copy files on one computer and paste them in the file manager of the other.
@@ -130,6 +131,7 @@ private:
   std::shared_ptr<ReceiveJob> m_readyJob;
   platform::PasteTarget m_readyTarget;
   ProgressPopup *m_popup = nullptr;
+  PhoneLink *m_phoneLink = nullptr;
 };
 
 } // namespace deskflow::fileshare

@@ -121,10 +121,44 @@ jobs:
           name: mkf-${{ matrix.target.name }}
           path: ${{ github.workspace }}/build/mkf[-_]*.*
 
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout with tags
+        uses: sithlord48/fancy-checkout@v2
+
+      - name: Get version
+        uses: ./.github/actions/get-version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          MKF_VERSION: ${{ env.DESKFLOW_PACKAGE_VERSION }}
+          MKF_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain
+          cp app/build/outputs/apk/release/app-release.apk "../mkf-${DESKFLOW_PACKAGE_VERSION}-android.apk"
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: mkf-android
+          path: ${{ github.workspace }}/mkf-*-android.apk
+
   release:
     # runs even if some of the macOS images never got a runner
     if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -139,12 +173,13 @@ jobs:
         run: |
           mkdir dist
           cp artifacts/mkf-windows-x64/* dist/
+          cp artifacts/mkf-android/* dist/
           for d in artifacts/mkf-macos-arm64-*; do
             cp "$d"/* dist/
             break
           done
           ls -l dist
-          ls dist/*.msi && ls dist/*.dmg
+          ls dist/*.msi && ls dist/*.dmg && ls dist/*.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -153,3 +188,4 @@ jobs:
           body: |
             MKF: teclado, mouse e copiar e colar de arquivos entre computadores (baseado no Deskflow).
             Windows: instale o .msi. Mac (Apple Silicon): abra o .dmg e arraste o MKF para Aplicativos.
+            Android: instale o .apk (permita instalar apps desta fonte quando o Android pedir).

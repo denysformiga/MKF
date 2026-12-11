@@ -1,0 +1,394 @@
+package io.github.denysformiga.mkf
+
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+
+@Composable
+private fun MkfTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+        Surface(color = MaterialTheme.colorScheme.background, content = content)
+    }
+}
+
+@Composable
+private fun ComputerIcon(os: String) {
+    Icon(
+        painterResource(if (os == "macos") R.drawable.ic_laptop else R.drawable.ic_desktop),
+        contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/** Pairs with a computer: both show the same code, the user confirms on the computer. */
+object Pairing {
+    sealed class Event {
+        data class Code(val code: String) : Event()
+        data object Paired : Event()
+        data class Failed(val reason: String) : Event()
+    }
+
+    /** Blocking: call on a background thread. */
+    fun pair(context: Context, host: String, port: Int, expectedId: String?, onEvent: (Event) -> Unit) {
+        try {
+            Link.open(host, port, expectedId).use { link ->
+                val computer = link.peerFingerprint
+                val code = pairingCode(computer, Identity.fingerprint())
+                link.send(
+                    JSONObject().put("t", "hello").put("v", 1).put("kind", "phone")
+                        .put("name", Store.deviceName(context)).put("pair", true),
+                )
+                while (true) {
+                    val message = link.receive(100_000) ?: throw IOException("o computador fechou a conexão")
+                    when (message.optString("t")) {
+                        "pairing" -> {
+                            if (message.optString("code") != code) {
+                                onEvent(Event.Failed("os códigos não conferem: a conexão pode estar sendo interceptada"))
+                                return
+                            }
+                            onEvent(Event.Code(code))
+                        }
+                        "hello" -> {
+                            Store.upsert(
+                                context,
+                                Computer(computer.hex(), message.optString("name", host), message.optString("os"), host, port),
+                            )
+                            onEvent(Event.Paired)
+                            return
+                        }
+                        "error" -> {
+                            onEvent(Event.Failed(message.optString("err", "recusado")))
+                            return
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            onEvent(Event.Failed(e.message ?: "não foi possível conectar"))
+        }
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        MkfService.start(this)
+        setContent { MkfTheme { MainScreen() } }
+    }
+}
+
+@Composable
+private fun MainScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var computers by remember { mutableStateOf(Store.computers(context)) }
+    var found by remember { mutableStateOf<List<Found>>(emptyList()) }
+    var searching by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var address by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(Store.deviceName(context)) }
+    var boot by remember { mutableStateOf(Store.startOnBoot(context)) }
+
+    fun reload() {
+        computers = Store.computers(context)
+        MkfService.refresh(context)
+    }
+
+    fun search() = scope.launch {
+        searching = true
+        found = withContext(Dispatchers.IO) { Discovery.scan(context, 2000) }
+        searching = false
+    }
+
+    fun pair(host: String, port: Int, id: String?) {
+        dialog = "Conectando a $host…"
+        scope.launch(Dispatchers.IO) {
+            Pairing.pair(context, host, port, id) { event ->
+                scope.launch {
+                    dialog = when (event) {
+                        is Pairing.Event.Code -> "No computador, confira o código e clique em Parear:\n\n${event.code}"
+                        is Pairing.Event.Paired -> {
+                            reload()
+                            null
+                        }
+                        is Pairing.Event.Failed -> "Não foi possível parear: ${event.reason}"
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { search() }
+
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("MKF", style = MaterialTheme.typography.headlineMedium)
+        Text("Mouse, Keyboard & Files", style = MaterialTheme.typography.bodyMedium)
+
+        Spacer(Modifier.height(8.dp))
+        Text("Computadores pareados", style = MaterialTheme.typography.titleMedium)
+        if (computers.isEmpty()) {
+            Text("Nenhum ainda. Com o MKF aberto no computador e o celular no mesmo Wi-Fi, toque em Parear abaixo.")
+        }
+        for (computer in computers) {
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ComputerIcon(computer.os)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(computer.name, style = MaterialTheme.typography.titleSmall)
+                        Text(if (Status.connected[computer.id] == true) "Conectado" else "Desconectado (${computer.host})")
+                    }
+                    TextButton(onClick = {
+                        Store.remove(context, computer.id)
+                        reload()
+                    }) { Text("Esquecer") }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Computadores no Wi-Fi", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { search() }, enabled = !searching) { Text(if (searching) "Procurando…" else "Procurar") }
+        val newOnes = found.filter { f -> computers.none { it.id == f.id } }
+        for (computer in newOnes) {
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ComputerIcon(computer.os)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(computer.name, style = MaterialTheme.typography.titleSmall)
+                        Text(computer.host)
+                    }
+                    Button(onClick = { pair(computer.host, computer.port, computer.id) }) { Text("Parear") }
+                }
+            }
+        }
+        if (!searching && newOnes.isEmpty()) {
+            Text("Nenhum computador novo encontrado. Confira se o MKF está aberto nele e se os dois estão no mesmo Wi-Fi.")
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Adicionar pelo endereço", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = address, onValueChange = { address = it.trim() }, singleLine = true,
+            label = { Text("IP do computador, ex.: 192.168.0.10") }, modifier = Modifier.fillMaxWidth(),
+        )
+        Button(enabled = address.isNotEmpty(), onClick = {
+            val host = address.substringBefore(':')
+            val port = address.substringAfter(':', "").toIntOrNull() ?: Discovery.DEFAULT_PORT
+            pair(host, port, null)
+        }) { Text("Parear") }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Este celular", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = name, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            onValueChange = {
+                name = it
+                Store.setDeviceName(context, it)
+            },
+            label = { Text("Nome mostrado no computador") },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = boot, onCheckedChange = {
+                boot = it
+                Store.setStartOnBoot(context, it)
+            })
+            Text("Iniciar quando o celular ligar", Modifier.padding(start = 12.dp))
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Como usar", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "• No computador: clique com o botão direito num arquivo → Enviar para → Celular (MKF). " +
+                "No Mac: Serviços → Enviar para o celular (MKF). Ele chega na pasta Download do celular.\n" +
+                "• No celular: Compartilhar → escolha o computador. O arquivo vai para a pasta Downloads dele; " +
+                "um texto vai para a área de transferência.\n" +
+                "• Para enviar o que você copiou, use \"Enviar área de transferência\" na notificação do MKF.\n" +
+                "• O MKF só fica conectado com a tela ligada, para gastar pouca bateria.",
+        )
+        if (Status.messages.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Atividade", style = MaterialTheme.typography.titleMedium)
+            for (message in Status.messages) Text(message, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    dialog?.let { text ->
+        AlertDialog(
+            onDismissRequest = { dialog = null },
+            confirmButton = { TextButton(onClick = { dialog = null }) { Text("OK") } },
+            title = { Text("Pareamento") },
+            text = { Text(text) },
+        )
+    }
+}
+
+/** Target of Android's share sheet: the computers are direct share targets. */
+class ShareActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val computers = Store.computers(this)
+        if (computers.isEmpty()) {
+            Toast.makeText(this, "Pareie um computador no app MKF primeiro", Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+            return
+        }
+        val chosen = Store.computerIdFromShortcut(intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID))
+        val target = computers.firstOrNull { it.id == chosen } ?: computers.singleOrNull()
+        if (target != null) {
+            send(target)
+            return
+        }
+        setContent {
+            MkfTheme {
+                AlertDialog(
+                    onDismissRequest = { finish() },
+                    title = { Text("Enviar para") },
+                    text = {
+                        Column {
+                            for (computer in computers) {
+                                Row(
+                                    Modifier.fillMaxWidth().clickable { send(computer) }.padding(vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ComputerIcon(computer.os)
+                                    Text(computer.name, Modifier.padding(start = 12.dp))
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {},
+                    dismissButton = { TextButton(onClick = { finish() }) { Text("Cancelar") } },
+                )
+            }
+        }
+    }
+
+    private fun send(computer: Computer) {
+        val service = Intent(MkfService.ACTION_SEND).putExtra(MkfService.EXTRA_COMPUTER, computer.id)
+        val uris = mutableListOf<Uri>()
+        when (intent.action) {
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+        }
+        if (uris.isEmpty()) intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { uris += it } }
+
+        if (uris.isNotEmpty()) {
+            val clip = ClipData.newRawUri("mkf", uris[0])
+            for (uri in uris.drop(1)) clip.addItem(ClipData.Item(uri))
+            service.clipData = clip
+            service.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } else {
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            if (text.isNullOrEmpty()) {
+                finish()
+                return
+            }
+            service.putExtra(MkfService.EXTRA_TEXT, text)
+        }
+        MkfService.start(this, service)
+        Toast.makeText(this, "Enviando para ${computer.name}", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
+/** Sends what was copied on the phone: Android only lets an app in front read the clipboard. */
+class ClipboardSendActivity : ComponentActivity() {
+    private var handled = false
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || handled) return
+        handled = true
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            Toast.makeText(this, "A área de transferência está vazia", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+        val item = clip.getItemAt(0)
+        val share = Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND)
+        val uri = item.uri
+        if (uri != null) {
+            share.putExtra(Intent.EXTRA_STREAM, uri)
+            share.clipData = ClipData.newRawUri("mkf", uri)
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            share.type = contentResolver.getType(uri) ?: "*/*"
+        } else {
+            share.putExtra(Intent.EXTRA_TEXT, item.coerceToText(this).toString())
+            share.type = "text/plain"
+        }
+        startActivity(share)
+        finish()
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (Store.startOnBoot(context) && Store.computers(context).isNotEmpty()) {
+            runCatching { MkfService.start(context) }
+        }
+    }
+}

@@ -67,6 +67,11 @@ public:
   {
     return m_peerAddress;
   }
+  //! SHA-256 of the peer's TLS certificate (empty without TLS or certificate)
+  QByteArray peerFingerprint() const
+  {
+    return m_peerFingerprint;
+  }
 
 private:
   friend class Listener;
@@ -77,6 +82,7 @@ private:
   SocketHandle m_socket;
   SSL *m_ssl = nullptr;
   QString m_peerAddress;
+  QByteArray m_peerFingerprint;
   QByteArray m_buffer;
   std::mutex m_sslMutex;
   std::atomic<bool> m_closed{false};
@@ -106,5 +112,14 @@ private:
 
 //! Initializes socket support (WSAStartup on Windows). Safe to call many times.
 void initSockets();
+
+//! SHA-256 of the certificate in a PEM file's contents (empty on error).
+QByteArray certificateFingerprint(const QByteArray &pem);
+
+//! True when the fingerprint is in the database file.
+bool isTrustedFingerprint(const QString &databasePath, const QByteArray &fingerprint);
+
+//! Adds the fingerprint to the database file.
+bool addTrustedFingerprint(const QString &databasePath, const QByteArray &fingerprint);
 
 } // namespace deskflow::fileshare

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The paired computers are published as dynamic shortcuts in this category,
+     so they show up as direct share targets in Android's share sheet. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="io.github.denysformiga.mkf.ShareActivity">
+        <data android:mimeType="*/*" />
+        <category android:name="io.github.denysformiga.mkf.SHARE_TARGET" />
+    </share-target>
+</shortcuts>

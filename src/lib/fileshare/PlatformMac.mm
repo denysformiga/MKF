@@ -10,6 +10,7 @@
 #include "common/FileShareHooks.h"
 
 #include <QDir>
+#include <QProcess>
 #include <QStandardPaths>
 
 #import <AppKit/AppKit.h>
@@ -216,9 +217,47 @@ QString pasteShortcutText()
   return QStringLiteral("⌘V");
 }
 
+QString downloadsDir()
+{
+  return QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+}
+
+quint64 writeClipboardText(const QString &text)
+{
+  @autoreleasepool {
+    NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+    [pasteboard clearContents];
+    [pasteboard setString:text.toNSString() forType:NSPasteboardTypeString];
+    return static_cast<quint64>([pasteboard changeCount]);
+  }
+}
+
+QString osName()
+{
+  return QStringLiteral("macos");
+}
+
+void installSendTo(const QString &)
+{
+}
+
 void runAsUser(const std::function<void()> &work)
 {
   work();
+}
+
+int runUserProgram(const QString &program, const QStringList &arguments, int timeoutMs)
+{
+  QProcess process;
+  process.start(program, arguments);
+  if (!process.waitForStarted(5000))
+    return -1;
+  if (!process.waitForFinished(timeoutMs)) {
+    process.kill();
+    process.waitForFinished(2000);
+    return -1;
+  }
+  return process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
 }
 
 } // namespace deskflow::fileshare::platform

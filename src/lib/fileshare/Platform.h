@@ -55,6 +55,24 @@ QString stagingRoot();
 //! Name of the paste shortcut on this system, for messages.
 QString pasteShortcutText();
 
+//! The logged in user's Downloads folder.
+QString downloadsDir();
+
+//! Puts text on the clipboard. Returns the clipboard change count after the write.
+quint64 writeClipboardText(const QString &text);
+
+//! "windows", "macos" or "linux", for the phone app.
+QString osName();
+
+//! Windows: adds "Celular (MKF)" to the user's Send To menu, which runs
+//! \p guiExe --send-to-phone with the selected files. No-op elsewhere
+//! (macOS uses a Finder service declared by the app bundle).
+void installSendTo(const QString &guiExe);
+
+//! Runs a program as the logged in user (Windows: the core may run as SYSTEM)
+//! and waits at most \p timeoutMs. Returns its exit code, or -1.
+int runUserProgram(const QString &program, const QStringList &arguments, int timeoutMs);
+
 //! Runs a callable with the identity of the logged in user (Windows: the
 //! core may run as SYSTEM; files must be created as the user).
 void runAsUser(const std::function<void()> &work);

@@ -7,11 +7,14 @@
 #include "fileshare/FileShareService.h"
 
 #include "base/Log.h"
+#include "common/Constants.h"
 #include "common/FileShareHooks.h"
 #include "common/Settings.h"
+#include "fileshare/PhoneLink.h"
 #include "fileshare/ProgressPopup.h"
 #include "fileshare/Transfer.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -154,10 +157,27 @@ void FileShareService::start()
   cleanupStaging(0);
   platform::init([this](const platform::PasteTarget &target) { return onPasteShortcut(target); });
 
+  // the MKF Android app: needs TLS, which is how phones are paired
+  if (m_tls.enabled && !m_tls.certificatePem.isEmpty()) {
+    m_phoneLink = new PhoneLink(
+        m_tls, m_port, m_localName, Settings::tlsDir() + QStringLiteral("/trusted-phones"), m_popup,
+        [this](std::function<void()> work) { spawn(std::move(work)); }, this
+    );
+    // only the file share server already listens on the port
+    m_phoneLink->start(m_role == Role::Client);
+    platform::installSendTo(QCoreApplication::applicationDirPath() + QStringLiteral("/%1.exe").arg(kAppId));
+  } else {
+    LOG_WARN("file share: TLS is disabled, the phone app cannot connect");
+  }
+
   if (m_role == Role::Server) {
     m_listener = std::make_unique<Listener>();
     QString error;
-    if (!m_listener->listen(m_port, m_tls, error)) {
+    // peers are checked after their first message: computers against the
+    // trusted clients, phones against the paired phones
+    TlsConfig listenerTls = m_tls;
+    listenerTls.checkPeer = false;
+    if (!m_listener->listen(m_port, listenerTls, error)) {
       LOG_ERR("file share: %s", qPrintable(error));
       m_listener.reset();
     } else {
@@ -181,6 +201,8 @@ void FileShareService::stop()
     return;
 
   platform::shutdown();
+  if (m_phoneLink)
+    m_phoneLink->stop();
   if (m_listener)
     m_listener->close();
   {
@@ -504,6 +526,18 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
   }
   const QJsonObject message = parseMessage(line);
   const QString type = message.value(QStringLiteral("t")).toString();
+
+  if (m_phoneLink != nullptr && PhoneLink::isPhoneMessage(message)) {
+    trackConn(conn, false);
+    m_phoneLink->handleConnection(conn, message);
+    return;
+  }
+  if (m_tls.enabled && m_tls.checkPeer && !isTrustedFingerprint(m_tls.trustedPeersDb, conn->peerFingerprint())) {
+    LOG_WARN("file share: %s is not a trusted computer", qPrintable(conn->peerAddress()));
+    conn->close();
+    trackConn(conn, false);
+    return;
+  }
 
   if (type == QStringLiteral("hello")) {
     {

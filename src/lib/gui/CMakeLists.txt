@@ -10,6 +10,7 @@ if(APPLE)
   set (platform_sources
     OSXHelpers.h
     OSXHelpers.mm
+    SendToPhoneMac.mm
   )
 endif()
 
@@ -28,6 +29,8 @@ add_library(${target} STATIC
   MainWindow.ui
   Messages.cpp
   Messages.h
+  SendToPhone.cpp
+  SendToPhone.h
   StyleUtils.h
   TlsUtility.cpp
   TlsUtility.h

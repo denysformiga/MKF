@@ -15,8 +15,10 @@
 #include "gui/Diagnostic.h"
 #include "gui/MainWindow.h"
 #include "gui/Messages.h"
+#include "gui/SendToPhone.h"
 #include "gui/StyleUtils.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QLocalSocket>
@@ -24,6 +26,7 @@
 #include <QSharedMemory>
 
 #if defined(Q_OS_MACOS)
+#include "gui/OSXHelpers.h"
 #include <Carbon/Carbon.h>
 #include <cstdlib>
 #endif
@@ -46,6 +49,36 @@ const static auto kHeader = QStringLiteral("%1: %2\n").arg(kAppName, kDisplayVer
 
 int main(int argc, char *argv[])
 {
+  // Explorer's Send To > "Celular (MKF)": hand the files to the core and quit
+  if (argc >= 2 && qstrcmp(argv[1], "--send-to-phone") == 0) {
+    QCoreApplication request(argc, argv);
+    return requestSendToPhone(QCoreApplication::arguments().mid(2)) ? 0 : 1;
+  }
+
+  // the core asks whether to pair a phone: --pair-dialog <phone> <code> <computer>
+  // exit code 0 = pair, 2 = refuse
+  if (argc >= 5 && qstrcmp(argv[1], "--pair-dialog") == 0) {
+    QApplication dialogApp(argc, argv);
+    const QStringList arguments = QCoreApplication::arguments();
+    QMessageBox box(
+        QMessageBox::Question, kAppName,
+        QStringLiteral("Parear o celular \"%1\" com %3?\n\nConfira se o código no celular é:\n\n%2")
+            .arg(arguments.at(2), arguments.at(3), arguments.at(4)),
+        QMessageBox::Yes | QMessageBox::No
+    );
+    box.button(QMessageBox::Yes)->setText(QStringLiteral("Parear"));
+    box.button(QMessageBox::No)->setText(QStringLiteral("Recusar"));
+    box.setDefaultButton(QMessageBox::No);
+    box.setWindowFlag(Qt::WindowStaysOnTopHint);
+#if defined(Q_OS_MACOS)
+    forceAppActive();
+#endif
+    box.show();
+    box.raise();
+    box.activateWindow();
+    return box.exec() == QMessageBox::Yes ? 0 : 2;
+  }
+
 #if defined(Q_OS_UNIX) && defined(QT_DEBUG)
   // Fixes Fedora bug where qDebug() messages aren't printed.
   QLoggingCategory::setFilterRules(QStringLiteral("*.debug=true\nqt.*=false"));
@@ -143,6 +176,7 @@ int main(int argc, char *argv[])
   if (!checkMacAssistiveDevices()) {
     return 1;
   }
+  registerSendToPhoneService();
 #endif
 
   // --no-reset

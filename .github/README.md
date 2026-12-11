@@ -16,6 +16,8 @@ você copia arquivos em um computador e cola no outro.
 - **Copie arquivos e pastas** no Explorer (Windows) ou no Finder (Mac) e cole com
   Ctrl+V / Cmd+V no outro computador. Funciona nos dois sentidos, com arquivos
   de qualquer tamanho.
+- **Envie arquivos para o celular Android** pelo botão direito do mouse, e do
+  celular para o computador pelo menu Compartilhar.
 
 Tudo passa direto pela rede local, criptografado, sem nuvem e sem servidor de
 terceiros.
@@ -39,6 +41,31 @@ Detalhes:
   24802), então arquivos grandes não travam o mouse.
 - A conexão usa TLS com os mesmos certificados e a mesma lista de
   computadores confiáveis que o MKF já usa para o mouse e o teclado.
+
+## Celular Android
+
+O app MKF para Android (Android 10 ou mais novo) troca arquivos e texto com os
+computadores, sem cabo e sem nuvem:
+
+- **Do computador para o celular:** clique com o botão direito em arquivos ou
+  pastas e escolha **Enviar para → Celular (MKF)** no Windows (no Windows 11,
+  em "Mostrar mais opções"), ou **Serviços → Enviar para o celular (MKF)** no
+  Finder. Eles chegam na pasta **Download** do celular.
+- **Do celular para o computador:** em qualquer app, toque em **Compartilhar**
+  e escolha o computador (cada computador pareado aparece com o seu ícone). Os
+  arquivos vão para a pasta **Downloads** do computador; um texto vai para a
+  área de transferência dele.
+- **Enviar o que você copiou no celular:** use **Enviar área de transferência**
+  na notificação do MKF.
+
+Para parear: com o MKF aberto no computador e o celular no mesmo Wi-Fi, abra o
+app e toque em **Parear** no computador encontrado. Os dois mostram o mesmo
+código de 6 dígitos; confirme no computador. Se o computador não aparecer, use
+"Adicionar pelo endereço" com o IP dele.
+
+O app só fica conectado enquanto a tela do celular está ligada, então quase não
+gasta bateria. O que for enviado com a tela apagada chega quando você ligar a
+tela. Se o computador ainda não tiver chegado em 24 horas, o envio é descartado.
 
 ## Instalação
 
@@ -96,6 +123,7 @@ MacBook, como se as duas telas estivessem alinhadas pela parte de baixo.
 
 - Copiar e colar arquivos: Windows 10/11 e macOS (Apple Silicon), nos dois
   sentidos, usando o Explorer e o Finder.
+- Celular: Android 10 ou mais novo, com Windows e macOS.
 - Mouse, teclado e texto: tudo o que o Deskflow 1.27 suporta, incluindo
   Linux. No Linux ainda não há copiar e colar de arquivos.
 - A atualização automática está desligada, porque ela oferecia a versão oficial
@@ -114,9 +142,19 @@ MacBook, como se as duas telas estivessem alinhadas pela parte de baixo.
   arquivos que o Explorer coloca na área de transferência, então lê a lista
   com um processo auxiliar (`mkf-core --fileshare-clipboard-files`) que roda
   como o usuário logado.
+- O celular fala com os computadores pelo `PhoneLink`
+  ([`src/lib/fileshare/PhoneLink.cpp`](../src/lib/fileshare/PhoneLink.cpp)): busca
+  por UDP na porta do MKF + 3 (24803), conexões TLS na porta + 2 (24802),
+  pareamento com o certificado do celular guardado em `tls/trusted-phones`. O
+  pedido de "Enviar para o celular" é um arquivo JSON na pasta `outbox` do MKF.
+- O app Android fica em [`android/`](../android) (Kotlin + Jetpack Compose). A
+  chave que assina o APK está no repositório para que toda versão possa
+  atualizar a instalada; quem distribuir uma versão própria deve trocá-la.
 - O GitHub Actions ([`build-installers.yml`](workflows/build-installers.yml))
-  gera o `.msi` do Windows e o `.dmg` do Mac a cada envio. Uma tag `v*`
-  publica os dois numa release.
+  gera o `.msi` do Windows, o `.dmg` do Mac e o `.apk` do Android a cada envio.
+  Uma tag `v*` publica os três numa release. Quando o GitHub não tem Mac livre,
+  o `.dmg` pode ser gerado no próprio Mac com
+  [`deploy/mac/build-local.sh`](../deploy/mac/build-local.sh).
 - Para compilar localmente, siga as instruções de build do
   [Deskflow](https://github.com/deskflow/deskflow/wiki/Building): o processo é
   o mesmo.

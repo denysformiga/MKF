@@ -10,17 +10,21 @@
 #include "common/FileShareHooks.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QMutex>
 
 #include <atomic>
+#include <cstring>
 #include <cwchar>
 #include <vector>
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <objbase.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <shobjidl.h>
 #include <userenv.h>
 #include <wtsapi32.h>
 
@@ -223,110 +227,153 @@ void enablePrivilege(const wchar_t *name)
   CloseHandle(token);
 }
 
-//! The elevated core (SYSTEM) does not see the files Explorer puts on the
-//! clipboard, so it runs itself as the logged on user in helper mode
-//! (printClipboardFiles) and reads the list from its output.
-QStringList readClipboardFilesAsUser()
+QString quoteArgument(const QString &argument)
 {
-  QStringList files;
-  HANDLE token = userToken();
-  if (token == nullptr) {
-    LOG_DEBUG("file share: no logged on user to read the clipboard");
-    return files;
-  }
+  QString quoted = argument;
+  quoted.replace(QLatin1Char('"'), QStringLiteral("\\\""));
+  return QLatin1Char('"') + quoted + QLatin1Char('"');
+}
 
-  static const bool privileges = [] {
-    enablePrivilege(SE_ASSIGNPRIMARYTOKEN_NAME);
-    enablePrivilege(SE_INCREASE_QUOTA_NAME);
-    return true;
-  }();
-  (void)privileges;
+//! Runs a program as the logged on user (the core may run as SYSTEM), waits
+//! for it at most \p timeoutMs and collects what it prints when \p output
+//! is given. Returns its exit code, or -1 when it could not run in time.
+int runAsUserProcess(const QString &program, const QStringList &arguments, int timeoutMs, QByteArray *output)
+{
+  HANDLE token = nullptr;
+  if (runningAsSystem()) {
+    token = userToken();
+    if (token == nullptr) {
+      LOG_DEBUG("file share: no logged on user to run %s", qPrintable(program));
+      return -1;
+    }
+    static const bool privileges = [] {
+      enablePrivilege(SE_ASSIGNPRIMARYTOKEN_NAME);
+      enablePrivilege(SE_INCREASE_QUOTA_NAME);
+      return true;
+    }();
+    (void)privileges;
+  }
 
   SECURITY_ATTRIBUTES attributes{sizeof(attributes), nullptr, TRUE};
   HANDLE readPipe = nullptr;
   HANDLE writePipe = nullptr;
-  if (!CreatePipe(&readPipe, &writePipe, &attributes, 1 << 20)) {
-    LOG_WARN("file share: could not create a pipe for the clipboard helper, error %lu", GetLastError());
-    CloseHandle(token);
-    return files;
+  if (output != nullptr) {
+    if (!CreatePipe(&readPipe, &writePipe, &attributes, 1 << 20)) {
+      LOG_WARN("file share: could not create a pipe for %s, error %lu", qPrintable(program), GetLastError());
+      if (token != nullptr)
+        CloseHandle(token);
+      return -1;
+    }
+    SetHandleInformation(readPipe, HANDLE_FLAG_INHERIT, 0);
   }
-  SetHandleInformation(readPipe, HANDLE_FLAG_INHERIT, 0);
 
-  // the helper inherits only the write end of the pipe, not the core's sockets
+  // the program inherits only the write end of the pipe, not the core's sockets
   SIZE_T listSize = 0;
   InitializeProcThreadAttributeList(nullptr, 1, 0, &listSize);
   std::vector<BYTE> listBuffer(listSize);
   auto *attributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(listBuffer.data());
-  const bool haveList = InitializeProcThreadAttributeList(attributeList, 1, 0, &listSize) &&
+  const bool haveList = output != nullptr && InitializeProcThreadAttributeList(attributeList, 1, 0, &listSize) &&
                         UpdateProcThreadAttribute(
                             attributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, &writePipe, sizeof(writePipe), nullptr,
                             nullptr
                         );
 
-  wchar_t exe[MAX_PATH] = {0};
-  GetModuleFileNameW(nullptr, exe, MAX_PATH);
-  std::wstring commandLine = L"\"" + std::wstring(exe) + L"\" " + QString::fromLatin1(kClipboardHelperArg).toStdWString();
+  const std::wstring exe = QDir::toNativeSeparators(program).toStdWString();
+  QString commandText = quoteArgument(QDir::toNativeSeparators(program));
+  for (const auto &argument : arguments)
+    commandText += QLatin1Char(' ') + quoteArgument(argument);
+  std::wstring commandLine = commandText.toStdWString();
   wchar_t desktop[] = L"winsta0\\default";
 
   STARTUPINFOEXW startup{};
   startup.StartupInfo.cb = sizeof(startup);
-  startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
-  startup.StartupInfo.wShowWindow = SW_HIDE;
-  startup.StartupInfo.hStdOutput = writePipe;
-  startup.StartupInfo.hStdError = writePipe;
   startup.StartupInfo.lpDesktop = desktop;
+  if (output != nullptr) {
+    // a helper that only prints: no window
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    startup.StartupInfo.wShowWindow = SW_HIDE;
+    startup.StartupInfo.hStdOutput = writePipe;
+    startup.StartupInfo.hStdError = writePipe;
+  }
   startup.lpAttributeList = haveList ? attributeList : nullptr;
 
   void *environment = nullptr;
-  CreateEnvironmentBlock(&environment, token, FALSE);
+  if (token != nullptr)
+    CreateEnvironmentBlock(&environment, token, FALSE);
   PROCESS_INFORMATION process{};
-  const BOOL started = CreateProcessAsUserW(
-      token, exe, commandLine.data(), nullptr, nullptr, TRUE,
-      CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | (haveList ? EXTENDED_STARTUPINFO_PRESENT : 0), environment,
-      nullptr, &startup.StartupInfo, &process
-  );
+  const DWORD flags = (output != nullptr ? CREATE_NO_WINDOW : 0) | CREATE_UNICODE_ENVIRONMENT |
+                      (haveList ? EXTENDED_STARTUPINFO_PRESENT : 0);
+  const BOOL started = token != nullptr
+                           ? CreateProcessAsUserW(
+                                 token, exe.c_str(), commandLine.data(), nullptr, nullptr, haveList, flags, environment,
+                                 nullptr, &startup.StartupInfo, &process
+                             )
+                           : CreateProcessW(
+                                 exe.c_str(), commandLine.data(), nullptr, nullptr, haveList, flags, nullptr, nullptr,
+                                 &startup.StartupInfo, &process
+                             );
   const DWORD startError = GetLastError();
   if (environment != nullptr)
     DestroyEnvironmentBlock(environment);
   if (haveList)
     DeleteProcThreadAttributeList(attributeList);
-  CloseHandle(writePipe);
-  CloseHandle(token);
+  if (writePipe != nullptr)
+    CloseHandle(writePipe);
+  if (token != nullptr)
+    CloseHandle(token);
   if (!started) {
-    LOG_WARN("file share: could not start the clipboard helper, error %lu", startError);
-    CloseHandle(readPipe);
-    return files;
+    LOG_WARN("file share: could not start %s, error %lu", qPrintable(program), startError);
+    if (readPipe != nullptr)
+      CloseHandle(readPipe);
+    return -1;
   }
 
-  // read everything the helper prints, for at most 5 seconds
-  QByteArray output;
-  const ULONGLONG deadline = GetTickCount64() + 5000;
+  // read everything it prints until it exits, for at most timeoutMs
+  const ULONGLONG deadline = GetTickCount64() + static_cast<ULONGLONG>(timeoutMs);
   bool exited = false;
+  bool timedOut = false;
   while (true) {
-    DWORD available = 0;
-    if (!PeekNamedPipe(readPipe, nullptr, 0, nullptr, &available, nullptr))
-      break; // the helper exited and the pipe is drained
-    if (available > 0) {
-      std::vector<char> buffer(available);
-      DWORD read = 0;
-      if (!ReadFile(readPipe, buffer.data(), available, &read, nullptr))
-        break;
-      output.append(buffer.data(), static_cast<int>(read));
-      continue;
+    if (readPipe != nullptr) {
+      DWORD available = 0;
+      if (PeekNamedPipe(readPipe, nullptr, 0, nullptr, &available, nullptr) && available > 0) {
+        std::vector<char> buffer(available);
+        DWORD read = 0;
+        if (ReadFile(readPipe, buffer.data(), available, &read, nullptr)) {
+          output->append(buffer.data(), static_cast<int>(read));
+          continue;
+        }
+      }
     }
     if (exited)
       break;
     if (GetTickCount64() > deadline) {
-      LOG_WARN("file share: the clipboard helper did not answer");
+      LOG_WARN("file share: %s did not finish in time", qPrintable(program));
       TerminateProcess(process.hProcess, 1);
+      timedOut = true;
       break;
     }
     exited = WaitForSingleObject(process.hProcess, 20) == WAIT_OBJECT_0;
   }
-  CloseHandle(readPipe);
+  DWORD exitCode = 0;
+  GetExitCodeProcess(process.hProcess, &exitCode);
+  if (readPipe != nullptr)
+    CloseHandle(readPipe);
   CloseHandle(process.hThread);
   CloseHandle(process.hProcess);
+  return timedOut ? -1 : static_cast<int>(exitCode);
+}
 
+//! The elevated core (SYSTEM) does not see the files Explorer puts on the
+//! clipboard, so it runs itself as the logged on user in helper mode
+//! (printClipboardFiles) and reads the list from its output.
+QStringList readClipboardFilesAsUser()
+{
+  wchar_t exe[MAX_PATH] = {0};
+  GetModuleFileNameW(nullptr, exe, MAX_PATH);
+  QByteArray output;
+  QStringList files;
+  if (runAsUserProcess(QString::fromWCharArray(exe), {QString::fromLatin1(kClipboardHelperArg)}, 5000, &output) < 0)
+    return files;
   for (const auto &line : QString::fromUtf8(output).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
     if (const QString path = line.trimmed(); !path.isEmpty())
       files.append(QDir::fromNativeSeparators(path));
@@ -340,6 +387,11 @@ QStringList readClipboardFilesAsUser()
 QStringList clipboardFiles()
 {
   return runningAsSystem() ? readClipboardFilesAsUser() : readClipboardFiles();
+}
+
+int runUserProgram(const QString &program, const QStringList &arguments, int timeoutMs)
+{
+  return runAsUserProcess(program, arguments, timeoutMs, nullptr);
 }
 
 int printClipboardFiles()
@@ -460,6 +512,84 @@ QString stagingRoot()
 QString pasteShortcutText()
 {
   return QStringLiteral("Ctrl+V");
+}
+
+namespace {
+
+//! A known folder of the logged in user (the core may run as SYSTEM).
+QString userKnownFolder(REFKNOWNFOLDERID id)
+{
+  HANDLE token = runningAsSystem() ? userToken() : nullptr;
+  PWSTR path = nullptr;
+  QString result;
+  if (SUCCEEDED(SHGetKnownFolderPath(id, 0, token, &path)))
+    result = QDir::fromNativeSeparators(QString::fromWCharArray(path));
+  CoTaskMemFree(path);
+  if (token != nullptr)
+    CloseHandle(token);
+  return result;
+}
+
+} // namespace
+
+QString downloadsDir()
+{
+  return userKnownFolder(FOLDERID_Downloads);
+}
+
+quint64 writeClipboardText(const QString &text)
+{
+  const std::wstring wide = text.toStdWString();
+  const size_t bytes = (wide.size() + 1) * sizeof(wchar_t);
+  HGLOBAL data = GlobalAlloc(GMEM_MOVEABLE, bytes);
+  if (data == nullptr)
+    return GetClipboardSequenceNumber();
+  std::memcpy(GlobalLock(data), wide.c_str(), bytes);
+  GlobalUnlock(data);
+  if (!openClipboard()) {
+    LOG_WARN("file share: could not open the clipboard");
+    GlobalFree(data);
+    return GetClipboardSequenceNumber();
+  }
+  EmptyClipboard();
+  if (SetClipboardData(CF_UNICODETEXT, data) == nullptr)
+    GlobalFree(data);
+  CloseClipboard();
+  return GetClipboardSequenceNumber();
+}
+
+QString osName()
+{
+  return QStringLiteral("windows");
+}
+
+void installSendTo(const QString &guiExe)
+{
+  const QString sendTo = userKnownFolder(FOLDERID_SendTo);
+  if (sendTo.isEmpty() || !QFileInfo::exists(guiExe))
+    return;
+  const QString linkPath = QDir::toNativeSeparators(sendTo + QStringLiteral("/Celular (MKF).lnk"));
+
+  runAsUser([&] {
+    const HRESULT init = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IShellLinkW *link = nullptr;
+    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link)))) {
+      const std::wstring exe = QDir::toNativeSeparators(guiExe).toStdWString();
+      link->SetPath(exe.c_str());
+      link->SetArguments(L"--send-to-phone");
+      link->SetDescription(L"Enviar para o celular com o MKF");
+      link->SetIconLocation(exe.c_str(), 0);
+      IPersistFile *file = nullptr;
+      if (SUCCEEDED(link->QueryInterface(IID_PPV_ARGS(&file)))) {
+        if (FAILED(file->Save(linkPath.toStdWString().c_str(), TRUE)))
+          LOG_WARN("file share: could not create the Send To shortcut");
+        file->Release();
+      }
+      link->Release();
+    }
+    if (SUCCEEDED(init))
+      CoUninitialize();
+  });
 }
 
 void runAsUser(const std::function<void()> &work)

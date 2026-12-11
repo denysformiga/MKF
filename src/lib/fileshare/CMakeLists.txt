@@ -7,7 +7,7 @@ if(APPLE)
   set(OPENSSL_USE_STATIC_LIBS TRUE)
 endif()
 
-find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Widgets)
+find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Widgets Network)
 find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
 
 add_library(fileshare STATIC
@@ -15,6 +15,8 @@ add_library(fileshare STATIC
   Conn.h
   FileShareService.cpp
   FileShareService.h
+  PhoneLink.cpp
+  PhoneLink.h
   Platform.h
   ProgressPopup.cpp
   ProgressPopup.h
@@ -24,7 +26,7 @@ add_library(fileshare STATIC
 
 if(WIN32)
   target_sources(fileshare PRIVATE PlatformWin.cpp)
-  target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32)
+  target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32 ole32 uuid)
 elseif(APPLE)
   target_sources(fileshare PRIVATE PlatformMac.mm)
   find_library(FILESHARE_COCOA Cocoa)
@@ -40,6 +42,7 @@ target_link_libraries(fileshare
     base
     net
     Qt6::Widgets
+    Qt6::Network
     OpenSSL::SSL
     OpenSSL::Crypto
 )

@@ -316,11 +316,10 @@ bool Conn::handshake(SSL_CTX *ctx, bool server, const TlsConfig &tls, QString &e
     waitFor(sslError == SSL_ERROR_WANT_WRITE, 200);
   }
 
-  if (!tls.checkPeer)
-    return true;
-
   X509 *cert = SSL_get1_peer_certificate(m_ssl);
   if (cert == nullptr) {
+    if (!tls.checkPeer)
+      return true;
     error = QStringLiteral("%1 did not present a certificate").arg(m_peerAddress);
     return false;
   }
@@ -333,6 +332,10 @@ bool Conn::handshake(SSL_CTX *ctx, bool server, const TlsConfig &tls, QString &e
     return false;
   }
   X509_free(cert);
+  m_peerFingerprint = fingerprint.data;
+
+  if (!tls.checkPeer)
+    return true;
 
   FingerprintDatabase db;
   db.read(tls.trustedPeersDb);
@@ -592,6 +595,48 @@ std::unique_ptr<Conn> Listener::accept(int timeoutMs)
     }
   }
   return conn;
+}
+
+QByteArray certificateFingerprint(const QByteArray &pem)
+{
+  BIO *bio = BIO_new_mem_buf(pem.constData(), static_cast<int>(pem.size()));
+  if (bio == nullptr)
+    return {};
+  X509 *cert = PEM_read_bio_X509(bio, nullptr, nullptr, nullptr);
+  BIO_free(bio);
+  if (cert == nullptr)
+    return {};
+  QByteArray result;
+  try {
+    result = deskflow::sslCertFingerprint(cert, QCryptographicHash::Sha256).data;
+  } catch (const std::exception &) {
+    result.clear();
+  }
+  X509_free(cert);
+  return result;
+}
+
+bool isTrustedFingerprint(const QString &databasePath, const QByteArray &fingerprint)
+{
+  if (fingerprint.isEmpty())
+    return false;
+  FingerprintDatabase db;
+  db.read(databasePath);
+  Fingerprint value;
+  value.type = QCryptographicHash::Sha256;
+  value.data = fingerprint;
+  return db.isTrusted(value);
+}
+
+bool addTrustedFingerprint(const QString &databasePath, const QByteArray &fingerprint)
+{
+  FingerprintDatabase db;
+  db.read(databasePath);
+  Fingerprint value;
+  value.type = QCryptographicHash::Sha256;
+  value.data = fingerprint;
+  db.addTrusted(value);
+  return db.write(databasePath);
 }
 
 } // namespace deskflow::fileshare
