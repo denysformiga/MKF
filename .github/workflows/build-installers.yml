@@ -175,11 +175,18 @@ jobs:
           cp artifacts/mkf-windows-x64/* dist/
           cp artifacts/mkf-android/* dist/
           for d in artifacts/mkf-macos-arm64-*; do
+            [ -d "$d" ] || continue
             cp "$d"/* dist/
             break
           done
           ls -l dist
-          ls dist/*.msi && ls dist/*.dmg && ls dist/*.apk
+          ls dist/*.msi && ls dist/*.apk
+          # GitHub often has no macOS runner free: publish Windows and Android anyway
+          if ls dist/*.dmg >/dev/null 2>&1; then
+            echo "MAC_NOTE=" >> "$GITHUB_ENV"
+          else
+            echo "MAC_NOTE=Sem instalador do Mac nesta versão (o GitHub não tinha um Mac livre): use o .dmg da versão anterior ou gere com deploy/mac/build-local.sh." >> "$GITHUB_ENV"
+          fi
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -189,3 +196,4 @@ jobs:
             MKF: teclado, mouse e copiar e colar de arquivos entre computadores (baseado no Deskflow).
             Windows: instale o .msi. Mac (Apple Silicon): abra o .dmg e arraste o MKF para Aplicativos.
             Android: instale o .apk (permita instalar apps desta fonte quando o Android pedir).
+            ${{ env.MAC_NOTE }}
