@@ -132,6 +132,11 @@ object Store {
 
     fun setReceiveClipboard(context: Context, value: Boolean) = prefs(context).edit().putBoolean("clipReceive", value).apply()
 
+    /** Send what is copied on the phone to the computers without a tap (AutoCopy). */
+    fun autoCopy(context: Context) = prefs(context).getBoolean("autoCopy", false)
+
+    fun setAutoCopy(context: Context, value: Boolean) = prefs(context).edit().putBoolean("autoCopy", value).apply()
+
     fun startOnBoot(context: Context) = prefs(context).getBoolean("boot", true)
 
     fun setStartOnBoot(context: Context, value: Boolean) = prefs(context).edit().putBoolean("boot", value).apply()

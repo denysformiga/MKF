@@ -48,6 +48,8 @@ class MkfService : Service() {
         const val ACTION_SEND = "io.github.denysformiga.mkf.SEND"
         const val ACTION_REFRESH = "io.github.denysformiga.mkf.REFRESH"
         const val ACTION_DOWNLOAD_CLIP = "io.github.denysformiga.mkf.DOWNLOAD_CLIP"
+        /** The app is in front or the setting changed: (re)start the automatic copy. */
+        const val ACTION_AUTOCOPY = "io.github.denysformiga.mkf.AUTOCOPY"
         const val EXTRA_COMPUTER = "computer"
         /** EXTRA_COMPUTER value: every connected computer (text copied on the phone). */
         const val ALL_COMPUTERS = "*"
@@ -58,6 +60,7 @@ class MkfService : Service() {
         private const val CHANNEL_TRANSFERS = "transfers"
         private const val CHANNEL_CLIPBOARD = "copied-files"
         private const val CLIP_FILES_ID = 2
+        private const val AUTOCOPY_ID = 3
         private const val STATUS_ID = 1
         private const val CHUNK = 256 * 1024
 
@@ -94,6 +97,7 @@ class MkfService : Service() {
     private val links = ConcurrentHashMap<String, ComputerLink>()
     private val uploads = ConcurrentHashMap<String, Upload>()
     private val main = Handler(Looper.getMainLooper())
+    private var autoCopy: AutoCopy? = null
     @Volatile private var screenOn = true
     private lateinit var notifications: NotificationManager
 
@@ -147,12 +151,45 @@ class MkfService : Service() {
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         Identity.ensure()
         Store.publishShareTargets(this)
+        updateAutoCopy(false)
+    }
+
+    /** Runs the automatic copy when it is on and allowed. From the app (in front) it may ask the user. */
+    private fun updateAutoCopy(fromApp: Boolean) {
+        val wanted = Store.autoCopy(this) && AutoCopy.hasLogPermission(this) && AutoCopy.canDrawOverlay(this)
+        if (!wanted) {
+            autoCopy?.stop()
+            autoCopy = null
+            return
+        }
+        val current = autoCopy ?: AutoCopy(this) { text -> sendTextToAll(text) }.also { autoCopy = it }
+        // a reader started in the background (after a restart) is not allowed to see the log: start
+        // it again while the app is in front, so that Android asks the user
+        if (!current.running || (fromApp && !AutoCopy.working)) {
+            current.stop()
+            current.start()
+        }
+        if (fromApp) {
+            notifications.cancel(AUTOCOPY_ID)
+        } else {
+            // started in the background (the phone restarted): Android only asks while MKF is in front
+            main.postDelayed({
+                if (Store.autoCopy(this) && !AutoCopy.working) {
+                    val open = PendingIntent.getActivity(
+                        this, AUTOCOPY_ID, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    notifyTransfer(AUTOCOPY_ID, "Cópia automática do celular pausada", "Toque para ligar de novo", open)
+                }
+            }, 30_000)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_SEND) {
             screenOn = true // the user is sharing, so the screen is on
             handleSend(intent)
+        } else if (intent?.action == ACTION_AUTOCOPY) {
+            updateAutoCopy(true)
         } else if (intent?.action == ACTION_DOWNLOAD_CLIP) {
             screenOn = true
             notifications.cancel(CLIP_FILES_ID)
@@ -166,6 +203,7 @@ class MkfService : Service() {
 
     override fun onDestroy() {
         unregisterReceiver(screenReceiver)
+        autoCopy?.stop()
         disconnectAll()
         executor.shutdownNow()
         super.onDestroy()
@@ -334,13 +372,7 @@ class MkfService : Service() {
 
     private fun handleSend(intent: Intent) {
         if (intent.getStringExtra(EXTRA_COMPUTER) == ALL_COMPUTERS) {
-            val text = intent.getStringExtra(EXTRA_TEXT)
-            if (text.isNullOrEmpty()) return
-            rememberText(text)
-            connectAll()
-            val computers = Store.computers(this)
-            for (computer in computers) links[computer.id]?.post(JSONObject().put("t", "text").put("text", text))
-            Status.log("Texto copiado em ${computers.joinToString { it.name }}")
+            intent.getStringExtra(EXTRA_TEXT)?.let { sendTextToAll(it) }
             return
         }
         val computer = Store.find(this, intent.getStringExtra(EXTRA_COMPUTER)) ?: return
@@ -378,6 +410,16 @@ class MkfService : Service() {
                     .put("count", names.size).put("bytes", sizes.sum()),
             )
         }
+    }
+
+    /** Puts a text copied on the phone on the clipboard of every computer. */
+    private fun sendTextToAll(text: String) {
+        if (text.isEmpty() || isRecentText(text)) return
+        rememberText(text)
+        connectAll()
+        val computers = Store.computers(this)
+        for (computer in computers) links[computer.id]?.post(JSONObject().put("t", "text").put("text", text))
+        Status.log("Texto copiado em ${computers.joinToString { it.name }}")
     }
 
     /** The computer asks for the shared files: open a data connection and stream them. */
@@ -594,6 +636,7 @@ class MkfService : Service() {
     }
 
     private fun setClipboard(clip: ClipData) {
+        autoCopy?.ownChange()
         main.post {
             runCatching { getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
                 .onFailure { Log.w("MKF", "não foi possível pôr na área de transferência: $it") }

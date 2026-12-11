@@ -76,6 +76,39 @@ computadores, sem cabo e sem nuvem:
   conectados; uma imagem ou um arquivo pergunta para qual computador vai e é
   salvo na pasta **Downloads** dele.
 
+### Copiar do celular sem tocar (opcional)
+
+Dá para o texto que você copia no celular ir sozinho para o computador, sem
+instalar outro app. O MKF lê o registro do sistema (onde o Android anota que
+algo foi copiado) e, nessa hora, abre por um instante uma janela invisível para
+ler o que foi copiado. Para isso ele precisa de duas permissões que só se dão
+uma vez, pelo computador:
+
+1. No celular, ative as **Opções do desenvolvedor** (Configurações → Sobre o
+   telefone → toque 7 vezes em **Número da versão**) e, dentro delas, a
+   **Depuração USB**.
+2. Ligue o celular no computador pelo cabo, aceite a pergunta "Permitir
+   depuração USB?" e rode no computador (com o
+   [adb](https://developer.android.com/tools/releases/platform-tools)):
+
+   ```
+   adb shell pm grant io.github.denysformiga.mkf android.permission.READ_LOGS
+   adb shell appops set io.github.denysformiga.mkf SYSTEM_ALERT_WINDOW allow
+   adb shell settings put secure clipboard_show_access_notifications 0
+   ```
+
+   O último comando é opcional: ele tira o aviso "MKF colou da sua área de
+   transferência" que o Android mostraria a cada cópia.
+3. No app MKF, ligue **Mandar ao computador o que eu copiar aqui**. O Android
+   pergunta se o MKF pode acessar os registros do dispositivo: toque em
+   **Permitir**.
+
+As permissões ficam até você desinstalar o app; depois disso a Depuração USB
+pode ser desligada. Depois de reiniciar o celular, o Android pergunta de novo
+(só enquanto o MKF está na tela): toque na notificação **Cópia automática do
+celular pausada** e em **Permitir**. Funciona para texto; imagens e arquivos
+continuam com um toque.
+
 O que gerenciadores de senha copiam (marcado por eles como privado) não vai
 para o celular.
 

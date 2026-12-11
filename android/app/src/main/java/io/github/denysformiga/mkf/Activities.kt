@@ -137,6 +137,12 @@ class MainActivity : ComponentActivity() {
         MkfService.start(this)
         setContent { MkfTheme { MainScreen() } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // in front: the automatic copy may start reading the log (Android asks the user)
+        MkfService.start(this, Intent(MkfService.ACTION_AUTOCOPY))
+    }
 }
 
 @Composable
@@ -151,6 +157,8 @@ private fun MainScreen() {
     var name by remember { mutableStateOf(Store.deviceName(context)) }
     var boot by remember { mutableStateOf(Store.startOnBoot(context)) }
     var receiveClipboard by remember { mutableStateOf(Store.receiveClipboard(context)) }
+    var autoCopy by remember { mutableStateOf(Store.autoCopy(context)) }
+    var tick by remember { mutableStateOf(0) }
     var details by remember { mutableStateOf<Computer?>(null) }
     var relay by remember { mutableStateOf(Store.relay(context)) }
     var plug by remember { mutableStateOf(Store.plug(context)) }
@@ -202,6 +210,7 @@ private fun MainScreen() {
             delay(2000)
             val latest = Store.computers(context)
             if (latest != computers) computers = latest
+            tick++ // permissions and the automatic copy state
         }
     }
 
@@ -365,6 +374,43 @@ private fun MainScreen() {
                 Store.setReceiveClipboard(context, it)
             })
             Text("Colar aqui o que eu copiar no computador", Modifier.padding(start = 12.dp))
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("Copiar do celular sem tocar (avançado)", style = MaterialTheme.typography.titleSmall)
+        @Suppress("UNUSED_EXPRESSION") tick
+        val overlay = AutoCopy.canDrawOverlay(context)
+        val logs = AutoCopy.hasLogPermission(context)
+        Text(
+            "O Android não deixa apps verem o que você copia. Com duas permissões, o MKF manda ao computador " +
+                "todo texto que você copiar aqui, sem tocar em nada:",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (overlay) "✓ Sobrepor a outros apps" else "1. Sobrepor a outros apps", Modifier.weight(1f))
+            if (!overlay) TextButton(onClick = {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                )
+            }) { Text("Permitir") }
+        }
+        Text(if (logs) "✓ Ler o log do sistema" else "2. Ler o log do sistema: com o celular ligado no computador por cabo " +
+            "(Depuração USB ligada), rode no computador uma vez:\nadb shell pm grant ${context.packageName} android.permission.READ_LOGS")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = autoCopy, enabled = overlay && logs, onCheckedChange = {
+                autoCopy = it
+                Store.setAutoCopy(context, it)
+                MkfService.start(context, Intent(MkfService.ACTION_AUTOCOPY))
+            })
+            Text("Mandar ao computador o que eu copiar aqui", Modifier.padding(start = 12.dp))
+        }
+        if (autoCopy && overlay && logs) {
+            Text(
+                if (AutoCopy.working) "Funcionando." else
+                    "Aguardando: se o Android perguntar se o MKF pode acessar os registros do dispositivo, toque em Permitir. " +
+                        "Depois de reiniciar o celular, abra o MKF uma vez.",
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
 
         Spacer(Modifier.height(8.dp))
