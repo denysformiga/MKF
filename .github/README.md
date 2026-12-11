@@ -159,6 +159,12 @@ No app do celular, cada computador mostra se está **Ligado**, **Dormindo** ou
   Life, o MKF liga a tomada, espera a ponte iniciar e só então acorda o PC.
   Tudo com um toque só.
 
+O caminho inverso também: com o computador ligado e conectado, os botões
+**Dormir** e **Hibernar** colocam ele para dormir ou hibernar (depois de uma
+confirmação). "Hibernar" só aparece num Windows com a hibernação ativada; no
+Mac só existe "Dormir". Só celulares pareados conseguem pedir isso, e funciona
+também fora de casa pelo Tailscale.
+
 Antes de dormir ou desligar, o MKF do computador avisa os celulares
 conectados. Se o celular estava com a tela apagada nessa hora, ele mostra
 "Sem resposta" com o horário em que viu o computador pela última vez.

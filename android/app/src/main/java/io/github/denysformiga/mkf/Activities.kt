@@ -35,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -160,6 +161,7 @@ private fun MainScreen() {
     var autoCopy by remember { mutableStateOf(Store.autoCopy(context)) }
     var tick by remember { mutableStateOf(0) }
     var details by remember { mutableStateOf<Computer?>(null) }
+    var powerAsk by remember { mutableStateOf<Pair<Computer, String>?>(null) }
     var relay by remember { mutableStateOf(Store.relay(context)) }
     var plug by remember { mutableStateOf(Store.plug(context)) }
     var relayResult by remember { mutableStateOf("") }
@@ -246,6 +248,16 @@ private fun MainScreen() {
                             Store.remove(context, computer.id)
                             reload()
                         }) { Text("Esquecer") }
+                    }
+                    if (connected && computer.powerActions.isNotEmpty()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if ("sleep" in computer.powerActions) {
+                                OutlinedButton(onClick = { powerAsk = computer to "sleep" }) { Text("Dormir") }
+                            }
+                            if ("hibernate" in computer.powerActions) {
+                                OutlinedButton(onClick = { powerAsk = computer to "hibernate" }) { Text("Hibernar") }
+                            }
+                        }
                     }
                 }
             }
@@ -462,6 +474,31 @@ private fun MainScreen() {
                 }) { Text("Salvar") }
             },
             dismissButton = { TextButton(onClick = { details = null }) { Text("Cancelar") } },
+        )
+    }
+
+    powerAsk?.let { (computer, action) ->
+        val hibernate = action == "hibernate"
+        AlertDialog(
+            onDismissRequest = { powerAsk = null },
+            title = { Text(if (hibernate) "Hibernar ${computer.name}?" else "Colocar ${computer.name} para dormir?") },
+            text = {
+                Text(
+                    (if (hibernate) "O que estiver aberto é salvo no disco e o computador desliga. " else "") +
+                        "Para ligar de novo, use o botão Ligar aqui no MKF.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    MkfService.start(
+                        context,
+                        Intent(MkfService.ACTION_POWER).putExtra(MkfService.EXTRA_COMPUTER, computer.id)
+                            .putExtra(MkfService.EXTRA_POWER, action),
+                    )
+                    powerAsk = null
+                }) { Text(if (hibernate) "Hibernar" else "Dormir") }
+            },
+            dismissButton = { TextButton(onClick = { powerAsk = null }) { Text("Cancelar") } },
         )
     }
 

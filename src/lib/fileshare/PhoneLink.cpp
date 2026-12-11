@@ -402,6 +402,7 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
   const QJsonObject network = networkInfo();
   hello[QStringLiteral("macs")] = network.value(QStringLiteral("macs"));
   hello[QStringLiteral("addrs")] = network.value(QStringLiteral("addrs"));
+  hello[QStringLiteral("power")] = QJsonArray::fromStringList(platform::powerActions());
   sendTo(phone, hello);
   LOG_INFO("phone link: %s connected from %s", qPrintable(phone->name), qPrintable(conn->peerAddress()));
   QMetaObject::invokeMethod(this, [this] { announcePushes(); }, Qt::QueuedConnection);
@@ -429,6 +430,28 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
           },
           Qt::QueuedConnection
       );
+    } else if (type == QStringLiteral("powerdo")) {
+      // a paired phone asks the computer to sleep or hibernate
+      const QString action = message.value(QStringLiteral("action")).toString();
+      const bool ok = platform::requestPower(action);
+      LOG_INFO("phone link: %s asked to %s%s", qPrintable(phone->name), qPrintable(action), ok ? "" : " (not possible here)");
+      QJsonObject reply;
+      reply[QStringLiteral("t")] = QStringLiteral("powerdo");
+      reply[QStringLiteral("action")] = action;
+      reply[QStringLiteral("ok")] = ok;
+      sendTo(phone, reply);
+      if (ok) {
+        QMetaObject::invokeMethod(
+            this,
+            [this, action, name = phone->name] {
+              m_popup->showMessage(
+                  action == QStringLiteral("hibernate") ? QStringLiteral("Hibernando") : QStringLiteral("Dormindo"),
+                  QStringLiteral("a pedido de %1").arg(name), 3000
+              );
+            },
+            Qt::QueuedConnection
+        );
+      }
     } else if (type == QStringLiteral("send")) {
       m_spawn([this, phone, message] { receiveFromPhone(phone, message); });
     } else if (type == QStringLiteral("received")) {

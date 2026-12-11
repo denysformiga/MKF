@@ -72,6 +72,16 @@ void watchPower(std::function<void(const QString &)>)
 {
 }
 
+QStringList powerActions()
+{
+  return {};
+}
+
+bool requestPower(const QString &)
+{
+  return false;
+}
+
 bool systemShuttingDown()
 {
   return false;

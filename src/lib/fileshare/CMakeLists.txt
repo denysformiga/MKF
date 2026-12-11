@@ -29,7 +29,7 @@ add_library(fileshare STATIC
 
 if(WIN32)
   target_sources(fileshare PRIVATE PlatformWin.cpp AudioWin.cpp)
-  target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32 ole32 uuid)
+  target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32 ole32 uuid powrprof)
 elseif(APPLE)
   target_sources(fileshare PRIVATE PlatformMac.mm AudioMac.mm)
   # per-buffer audio objects need ARC (the rest of the project does not use it)

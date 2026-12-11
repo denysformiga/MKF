@@ -55,6 +55,9 @@ class MkfService : Service() {
         const val ALL_COMPUTERS = "*"
         const val EXTRA_TEXT = "text"
         const val EXTRA_CLIP = "clip"
+        /** Asks a computer to sleep or hibernate (EXTRA_COMPUTER, EXTRA_POWER). */
+        const val ACTION_POWER = "io.github.denysformiga.mkf.POWER"
+        const val EXTRA_POWER = "power"
 
         private const val CHANNEL_STATUS = "status"
         private const val CHANNEL_TRANSFERS = "transfers"
@@ -188,6 +191,13 @@ class MkfService : Service() {
         if (intent?.action == ACTION_SEND) {
             screenOn = true // the user is sharing, so the screen is on
             handleSend(intent)
+        } else if (intent?.action == ACTION_POWER) {
+            val computer = Store.find(this, intent.getStringExtra(EXTRA_COMPUTER))
+            val action = intent.getStringExtra(EXTRA_POWER)
+            if (computer != null && action != null) {
+                links[computer.id]?.post(JSONObject().put("t", "powerdo").put("action", action))
+                Status.log("${computer.name}: pedido para ${if (action == "hibernate") "hibernar" else "dormir"}")
+            }
         } else if (intent?.action == ACTION_AUTOCOPY) {
             updateAutoCopy(true)
         } else if (intent?.action == ACTION_DOWNLOAD_CLIP) {
@@ -269,6 +279,7 @@ class MkfService : Service() {
                     }
                     val addrs = hello.optJSONArray("addrs")?.let { a -> (0 until a.length()).map { a.getString(it) } }
                     val mac = Computer.preferredMac(hello.optJSONArray("macs"))
+                    val power = hello.optJSONArray("power")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
                     Store.update(this@MkfService, computer.id) { saved ->
                         saved.copy(
                             name = hello.optString("name", saved.name),
@@ -278,6 +289,7 @@ class MkfService : Service() {
                             mac = if (saved.macCustom || mac.isEmpty()) saved.mac else mac,
                             state = "on",
                             stateAt = System.currentTimeMillis(),
+                            powerActions = power,
                         )
                     }?.let { computer = it }
                     Status.connected[computer.id] = true
@@ -357,6 +369,9 @@ class MkfService : Service() {
                     Status.log("${snapshot.name}: ${Power.describeState(computer, false)}")
                 }
                 "pull" -> executor.execute { servePull(snapshot, message) }
+                "powerdo" -> if (!message.optBoolean("ok")) {
+                    notifyTransfer(snapshot.id.hashCode(), "${snapshot.name} não pode ${if (message.optString("action") == "hibernate") "hibernar" else "dormir"}", "O sistema dele não permite agora.")
+                }
                 "received" -> uploads.remove(message.optString("id"))?.let { upload ->
                     notifyTransfer(upload.id.hashCode(), "Enviado para ${snapshot.name}", describe(upload.names))
                     Status.log("Enviado para ${snapshot.name}: ${describe(upload.names)}")

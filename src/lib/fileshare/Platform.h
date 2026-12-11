@@ -83,6 +83,14 @@ void installSendTo(const QString &guiExe);
 //! on a system thread right before sleeping: keep it short).
 void watchPower(std::function<void(const QString &state)> callback);
 
+//! What a paired phone may ask the computer to do: "sleep", and "hibernate"
+//! where it is enabled (Windows).
+QStringList powerActions();
+
+//! Puts the computer to sleep or hibernation in a moment (returns at once).
+//! False if \p action is not possible here. MKF_POWER_DRY_RUN only logs it.
+bool requestPower(const QString &action);
+
 //! True while the computer is shutting down or restarting.
 bool systemShuttingDown();
 

@@ -17,6 +17,7 @@ import org.json.JSONObject
  * [addrs] are all its addresses (Tailscale included), to reach it away from home.
  * [mac] wakes it (Wake-on-LAN): reported by the computer unless [macCustom].
  * [state] is what the computer said last: "on", "sleep", "shutdown" or "closed", at [stateAt].
+ * [powerActions] is what the phone may ask it: "sleep", "hibernate".
  */
 data class Computer(
     val id: String,
@@ -29,6 +30,7 @@ data class Computer(
     val macCustom: Boolean = false,
     val state: String = "",
     val stateAt: Long = 0,
+    val powerActions: List<String> = emptyList(),
 ) {
     val isMac get() = os == "macos"
 
@@ -38,7 +40,7 @@ data class Computer(
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("os", os).put("host", host).put("port", port)
         .put("addrs", JSONArray(addrs)).put("mac", mac).put("macCustom", macCustom)
-        .put("state", state).put("stateAt", stateAt)
+        .put("state", state).put("stateAt", stateAt).put("power", JSONArray(powerActions))
 
     companion object {
         fun fromJson(o: JSONObject) = Computer(
@@ -46,6 +48,7 @@ data class Computer(
             o.optInt("port", Discovery.DEFAULT_PORT),
             o.optJSONArray("addrs")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
             o.optString("mac"), o.optBoolean("macCustom"), o.optString("state"), o.optLong("stateAt"),
+            o.optJSONArray("power")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
         )
 
         /** The MAC to wake a computer with, from the cards it reports: wired first. */

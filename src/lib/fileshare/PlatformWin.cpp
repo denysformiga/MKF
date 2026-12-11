@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <thread>
 #include <cstring>
 #include <cwchar>
 #include <vector>
@@ -25,6 +26,7 @@
 #include <windows.h>
 
 #include <objbase.h>
+#include <powrprof.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -694,6 +696,35 @@ void watchPower(std::function<void(const QString &state)> callback)
         GetModuleHandleW(nullptr), nullptr
     );
   }
+}
+
+QStringList powerActions()
+{
+  QStringList actions;
+  if (IsPwrSuspendAllowed())
+    actions << QStringLiteral("sleep");
+  if (IsPwrHibernateAllowed())
+    actions << QStringLiteral("hibernate");
+  return actions;
+}
+
+bool requestPower(const QString &action)
+{
+  if (!powerActions().contains(action))
+    return false;
+  const bool hibernate = action == QStringLiteral("hibernate");
+  if (qEnvironmentVariableIsSet("MKF_POWER_DRY_RUN")) {
+    LOG_INFO("file share: would %s now (dry run)", hibernate ? "hibernate" : "sleep");
+    return true;
+  }
+  // a moment later, so that the phone gets the answer; SetSuspendState returns after waking up
+  std::thread([hibernate] {
+    Sleep(1500);
+    enablePrivilege(SE_SHUTDOWN_NAME);
+    if (!SetSuspendState(hibernate ? TRUE : FALSE, FALSE, FALSE))
+      LOG_WARN("file share: could not %s, error %lu", hibernate ? "hibernate" : "sleep", GetLastError());
+  }).detach();
+  return true;
 }
 
 bool systemShuttingDown()

@@ -292,6 +292,26 @@ void watchPower(std::function<void(const QString &state)> callback)
                   }];
 }
 
+QStringList powerActions()
+{
+  return {QStringLiteral("sleep")};
+}
+
+bool requestPower(const QString &action)
+{
+  if (action != QStringLiteral("sleep"))
+    return false;
+  if (qEnvironmentVariableIsSet("MKF_POWER_DRY_RUN")) {
+    LOG_INFO("file share: would sleep now (dry run)");
+    return true;
+  }
+  // a moment later, so that the phone gets the answer
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    QProcess::startDetached(QStringLiteral("/usr/bin/pmset"), {QStringLiteral("sleepnow")});
+  });
+  return true;
+}
+
 bool systemShuttingDown()
 {
   return g_shuttingDown;
