@@ -45,6 +45,10 @@
 	<key>com.apple.security.networking.local</key>
 	<true/>
 
+	<!-- the microphone is lent to the other computer while an app there records -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O MKF empresta o microfone deste Mac ao outro computador enquanto um app de lá estiver gravando.</string>
+
 	<!-- Finder: right click > Services > Enviar para o celular (MKF) -->
 	<key>NSServices</key>
 	<array>

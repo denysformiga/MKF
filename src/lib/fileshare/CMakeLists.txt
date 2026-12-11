@@ -11,10 +11,13 @@ find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Widgets Network)
 find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
 
 add_library(fileshare STATIC
+  Audio.h
   Conn.cpp
   Conn.h
   FileShareService.cpp
   FileShareService.h
+  MicShare.cpp
+  MicShare.h
   PhoneLink.cpp
   PhoneLink.h
   Platform.h
@@ -25,15 +28,19 @@ add_library(fileshare STATIC
 )
 
 if(WIN32)
-  target_sources(fileshare PRIVATE PlatformWin.cpp)
+  target_sources(fileshare PRIVATE PlatformWin.cpp AudioWin.cpp)
   target_link_libraries(fileshare PRIVATE ws2_32 wtsapi32 userenv shell32 user32 advapi32 ole32 uuid)
 elseif(APPLE)
-  target_sources(fileshare PRIVATE PlatformMac.mm)
+  target_sources(fileshare PRIVATE PlatformMac.mm AudioMac.mm)
+  # per-buffer audio objects need ARC (the rest of the project does not use it)
+  set_source_files_properties(AudioMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  find_library(FILESHARE_AVFOUNDATION AVFoundation)
+  target_link_libraries(fileshare PRIVATE ${FILESHARE_AVFOUNDATION})
   find_library(FILESHARE_COCOA Cocoa)
   find_library(FILESHARE_APPSERVICES ApplicationServices)
   target_link_libraries(fileshare PRIVATE ${FILESHARE_COCOA} ${FILESHARE_APPSERVICES})
 else()
-  target_sources(fileshare PRIVATE PlatformStub.cpp)
+  target_sources(fileshare PRIVATE PlatformStub.cpp AudioStub.cpp)
 endif()
 
 target_link_libraries(fileshare

@@ -18,6 +18,9 @@ você copia arquivos em um computador e cola no outro.
   de qualquer tamanho.
 - **Envie arquivos para o celular Android** pelo botão direito do mouse, e do
   celular para o computador pelo menu Compartilhar.
+- **Use o microfone do Mac no PC**: no Meet, no Teams ou ditando com Win+H.
+- **Ligue o PC pelo celular**, de casa ou de qualquer lugar, e veja se ele está
+  ligado, dormindo ou desligado.
 
 Tudo passa direto pela rede local, criptografado, sem nuvem e sem servidor de
 terceiros.
@@ -66,6 +69,28 @@ código de 6 dígitos; confirme no computador. Se o computador não aparecer, us
 O app só fica conectado enquanto a tela do celular está ligada, então quase não
 gasta bateria. O que for enviado com a tela apagada chega quando você ligar a
 tela. Se o computador ainda não tiver chegado em 24 horas, o envio é descartado.
+
+## Microfone do Mac no PC
+
+Se o PC não tem microfone, o MKF empresta o do Mac: quando um app do PC (Meet,
+Teams, o ditado do Windows com Win+H…) começa a gravar, o MKF liga o microfone
+do Mac e manda o som para o PC; uns segundos depois que o app para de gravar,
+ele desliga de novo. O Mac usa o microfone que estiver ativo nele (o interno ou
+o de um fone) com a redução de ruído e de eco do próprio macOS.
+
+Para isso o PC precisa de um "cabo de áudio virtual", o **VB-Cable** (gratuito):
+
+1. Baixe o VB-Cable em [vb-audio.com/Cable](https://vb-audio.com/Cable/),
+   extraia o zip, clique com o botão direito em `VBCABLE_Setup_x64.exe` →
+   **Executar como administrador** → **Install Driver**, e reinicie o PC.
+2. Pronto: o MKF encontra o cabo e deixa o **"CABLE Output"** como microfone
+   padrão do Windows (só na primeira vez; depois você pode mudar). Nos apps que
+   escolhem o microfone por conta própria, escolha "CABLE Output".
+3. Na primeira vez que o microfone for emprestado, o Mac pergunta se o MKF pode
+   usar o microfone: permita.
+
+Enquanto o microfone está emprestado, o Mac mostra o indicador laranja de
+microfone em uso.
 
 ## Ligar o PC pelo celular (Wake-on-LAN)
 
@@ -200,6 +225,9 @@ MacBook, como se as duas telas estivessem alinhadas pela parte de baixo.
   - `Transfer`: lista de arquivos e envio por streaming, com retomada.
   - `PlatformWin` e `PlatformMac`: área de transferência e atalho de colar em
     cada sistema.
+  - `MicShare` e `AudioWin`/`AudioMac`: o microfone emprestado (o PC vê quando
+    um app grava do "CABLE Output" e pede o microfone ao Mac, que manda PCM
+    48 kHz mono pela mesma conexão TLS; o PC toca no "CABLE Input").
 - O MKF no Windows roda elevado (como SYSTEM). Nesse modo ele não enxerga os
   arquivos que o Explorer coloca na área de transferência, então lê a lista
   com um processo auxiliar (`mkf-core --fileshare-clipboard-files`) que roda

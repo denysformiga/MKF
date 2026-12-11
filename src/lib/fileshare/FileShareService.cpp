@@ -10,6 +10,7 @@
 #include "common/Constants.h"
 #include "common/FileShareHooks.h"
 #include "common/Settings.h"
+#include "fileshare/MicShare.h"
 #include "fileshare/PhoneLink.h"
 #include "fileshare/ProgressPopup.h"
 #include "fileshare/Transfer.h"
@@ -170,6 +171,18 @@ void FileShareService::start()
     LOG_WARN("file share: TLS is disabled, the phone app cannot connect");
   }
 
+  // the Mac's microphone in apps on the PC (the PC has VB-Cable, the Mac the microphone)
+  m_mic = std::make_unique<MicShare>(
+      m_role == Role::Server, Settings::settingsPath() + QStringLiteral("/mic-default-set"),
+      [this](const QJsonObject &message) { sendControl(message); },
+      [this](std::function<void()> work) { spawn(std::move(work)); },
+      [this](QString &error) { return Conn::connectTo(m_serverHost, m_port, m_tls, error); },
+      [this](const QString &title, const QString &detail) {
+        QMetaObject::invokeMethod(this, [this, title, detail] { m_popup->showMessage(title, detail, 8000); });
+      }
+  );
+  m_mic->start();
+
   if (m_role == Role::Server) {
     m_listener = std::make_unique<Listener>();
     QString error;
@@ -203,6 +216,8 @@ void FileShareService::stop()
   platform::shutdown();
   if (m_phoneLink)
     m_phoneLink->stop();
+  if (m_mic)
+    m_mic->stop();
   if (m_listener)
     m_listener->close();
   {
@@ -343,7 +358,10 @@ void FileShareService::pollClipboard()
 void FileShareService::handleControlMessage(const QJsonObject &message)
 {
   const QString type = message.value(QStringLiteral("t")).toString();
-  if (type == QStringLiteral("hello")) {
+  if (type == QStringLiteral("mic")) {
+    if (m_mic)
+      m_mic->handleControl(message);
+  } else if (type == QStringLiteral("hello")) {
     std::scoped_lock lock(m_stateMutex);
     m_peerName = message.value(QStringLiteral("name")).toString();
   } else if (type == QStringLiteral("offer")) {
@@ -556,6 +574,8 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
     hello[QStringLiteral("name")] = m_localName;
     sendControl(hello);
     sendControl(offerMessage());
+    if (m_mic)
+      m_mic->peerConnected();
 
     controlReadLoop(conn);
     {
@@ -585,6 +605,9 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
                )) {
       drainUntilClosed(*conn);
     }
+  } else if (type == QStringLiteral("audio")) {
+    if (m_mic)
+      m_mic->serveAudio(conn);
   } else if (type == QStringLiteral("put")) {
     {
       std::scoped_lock lock(m_pullMutex);

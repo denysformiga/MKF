@@ -27,6 +27,7 @@ class QTimer;
 namespace deskflow::fileshare {
 
 struct ReceiveJob;
+class MicShare;
 class PhoneLink;
 class ProgressPopup;
 
@@ -132,6 +133,7 @@ private:
   platform::PasteTarget m_readyTarget;
   ProgressPopup *m_popup = nullptr;
   PhoneLink *m_phoneLink = nullptr;
+  std::unique_ptr<MicShare> m_mic;
 };
 
 } // namespace deskflow::fileshare
