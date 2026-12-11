@@ -58,8 +58,26 @@ computadores, sem cabo e sem nuvem:
   e escolha o computador (cada computador pareado aparece com o seu ícone). Os
   arquivos vão para a pasta **Downloads** do computador; um texto vai para a
   área de transferência dele.
-- **Enviar o que você copiou no celular:** use **Enviar área de transferência**
-  na notificação do MKF.
+- **Copiou no computador, cola no celular:** o texto ou a imagem que você
+  copia no PC ou no Mac já fica pronto para colar no celular, sem tocar em
+  nada (desligue em "Colar aqui o que eu copiar no computador", no app).
+  Arquivos copiados aparecem numa notificação: toque nela para baixá-los na
+  pasta **Download**. Se o celular estava com a tela apagada, ele recebe o que
+  foi copiado nos últimos 10 minutos assim que a tela ligar.
+- **Copiou no celular, cola no computador:** o Android não deixa nenhum app ler
+  sozinho o que você copia, então é um toque:
+  - puxe as configurações rápidas e toque no botão **Copiar no PC** (na
+    primeira vez, adicione-o pelo lápis das configurações rápidas);
+  - ou, com um texto selecionado, toque em **Copiar no computador** no menu
+    que aparece sobre ele;
+  - ou use **Enviar área de transferência** na notificação do MKF.
+
+  Um texto vai para a área de transferência de todos os computadores
+  conectados; uma imagem ou um arquivo pergunta para qual computador vai e é
+  salvo na pasta **Downloads** dele.
+
+O que gerenciadores de senha copiam (marcado por eles como privado) não vai
+para o celular.
 
 Para parear: com o MKF aberto no computador e o celular no mesmo Wi-Fi, abra o
 app e toque em **Parear** no computador encontrado. Os dois mostram o mesmo
@@ -223,8 +241,8 @@ MacBook, como se as duas telas estivessem alinhadas pela parte de baixo.
     faz o download quando você cola.
   - `Conn`: conexões TCP com TLS.
   - `Transfer`: lista de arquivos e envio por streaming, com retomada.
-  - `PlatformWin` e `PlatformMac`: área de transferência e atalho de colar em
-    cada sistema.
+  - `PlatformWin` e `PlatformMac`: área de transferência (arquivos, texto e
+    imagem) e atalho de colar em cada sistema.
   - `MicShare` e `AudioWin`/`AudioMac`: o microfone emprestado (o PC vê quando
     um app grava do "CABLE Output" e pede o microfone ao Mac, que manda PCM
     48 kHz mono pela mesma conexão TLS; o PC toca no "CABLE Input").

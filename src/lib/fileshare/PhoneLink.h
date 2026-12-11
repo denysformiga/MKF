@@ -7,6 +7,7 @@
 #pragma once
 
 #include "fileshare/Conn.h"
+#include "fileshare/Platform.h"
 
 #include <QJsonObject>
 #include <QObject>
@@ -42,6 +43,10 @@ struct ReceiveJob;
 //! small JSON file to the outbox folder; the files are offered to the phones
 //! connected now or as soon as one connects. Files sent from a phone are
 //! saved in the user's Downloads folder; text goes to the clipboard.
+//!
+//! What is copied on the computer goes to the connected phones on its own
+//! (and to a phone that connects in the next minutes): text and images go
+//! straight to the phone's clipboard, copied files are offered for download.
 class PhoneLink : public QObject
 {
   Q_OBJECT
@@ -59,6 +64,9 @@ public:
   void start(bool ownListener);
   //! Any thread: closes every connection.
   void stop();
+
+  //! Main thread: something new was copied on this computer.
+  void clipboardChanged(const platform::ClipboardContent &content);
 
   //! True for the first message of a connection opened by a phone.
   static bool isPhoneMessage(const QJsonObject &message);
@@ -83,6 +91,18 @@ private:
     std::set<QString> announcedTo; //!< phone ids
   };
 
+  //! The latest thing copied on this computer, for the phones.
+  struct Clip
+  {
+    QString id;
+    QString kind; //!< "text", "image" or "files"
+    QString text;
+    QStringList files;
+    QStringList names;
+    qint64 created = 0;
+    std::set<QString> announcedTo; //!< phone ids
+  };
+
   // worker threads
   void acceptLoop();
   void controlSession(const std::shared_ptr<Conn> &conn, const QString &phoneId, const QString &phoneName);
@@ -101,6 +121,8 @@ private:
   // main thread
   void pollOutbox();
   void announcePushes();
+  //! Sends the latest copied thing to the phones that do not have it yet (any thread).
+  void announceClip();
   void answerDiscovery();
   void updatePopup();
   QString pairingCode(const QByteArray &phoneFingerprint) const;
@@ -127,6 +149,8 @@ private:
   std::condition_variable m_putCv;
   std::shared_ptr<ReceiveJob> m_receiving;
   QString m_receivingFrom;
+  Clip m_clip;
+  QString m_textFromPhone; //!< not sent back to the phones
 };
 
 } // namespace deskflow::fileshare

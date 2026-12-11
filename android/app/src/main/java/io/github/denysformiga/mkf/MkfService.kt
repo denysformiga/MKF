@@ -7,19 +7,26 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -40,11 +47,17 @@ class MkfService : Service() {
     companion object {
         const val ACTION_SEND = "io.github.denysformiga.mkf.SEND"
         const val ACTION_REFRESH = "io.github.denysformiga.mkf.REFRESH"
+        const val ACTION_DOWNLOAD_CLIP = "io.github.denysformiga.mkf.DOWNLOAD_CLIP"
         const val EXTRA_COMPUTER = "computer"
+        /** EXTRA_COMPUTER value: every connected computer (text copied on the phone). */
+        const val ALL_COMPUTERS = "*"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_CLIP = "clip"
 
         private const val CHANNEL_STATUS = "status"
         private const val CHANNEL_TRANSFERS = "transfers"
+        private const val CHANNEL_CLIPBOARD = "copied-files"
+        private const val CLIP_FILES_ID = 2
         private const val STATUS_ID = 1
         private const val CHUNK = 256 * 1024
 
@@ -53,6 +66,24 @@ class MkfService : Service() {
         }
 
         fun refresh(context: Context) = start(context, Intent(ACTION_REFRESH))
+
+        /**
+         * Texts that went between this phone and the computers lately. The
+         * computers pass the clipboard to each other too (mouse and keyboard
+         * sharing), so the same text can come back from another computer:
+         * it must not replace what was copied on the phone since.
+         */
+        private val recentTexts = ArrayDeque<String>()
+
+        @Synchronized
+        fun rememberText(text: String) {
+            recentTexts.remove(text)
+            recentTexts.addLast(text)
+            while (recentTexts.size > 10) recentTexts.removeFirst()
+        }
+
+        @Synchronized
+        fun isRecentText(text: String) = recentTexts.contains(text)
     }
 
     private class Upload(
@@ -62,6 +93,7 @@ class MkfService : Service() {
     private val executor = Executors.newCachedThreadPool()
     private val links = ConcurrentHashMap<String, ComputerLink>()
     private val uploads = ConcurrentHashMap<String, Upload>()
+    private val main = Handler(Looper.getMainLooper())
     @Volatile private var screenOn = true
     private lateinit var notifications: NotificationManager
 
@@ -94,6 +126,14 @@ class MkfService : Service() {
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_TRANSFERS, "Envios e recebimentos", NotificationManager.IMPORTANCE_DEFAULT),
         )
+        notifications.createNotificationChannel(
+            // shown apart from the connection notice (so a tap downloads), without sound
+            NotificationChannel(CHANNEL_CLIPBOARD, "Arquivos copiados no computador", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Avisa quando você copia arquivos no computador, para baixá-los no celular"
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
         startForeground(STATUS_ID, statusNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         ContextCompat.registerReceiver(
             this, screenReceiver,
@@ -113,6 +153,12 @@ class MkfService : Service() {
         if (intent?.action == ACTION_SEND) {
             screenOn = true // the user is sharing, so the screen is on
             handleSend(intent)
+        } else if (intent?.action == ACTION_DOWNLOAD_CLIP) {
+            screenOn = true
+            notifications.cancel(CLIP_FILES_ID)
+            val computer = Store.find(this, intent.getStringExtra(EXTRA_COMPUTER))
+            val clip = intent.getStringExtra(EXTRA_CLIP)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            if (computer != null && clip != null) executor.execute { receivePush(computer, clip) }
         }
         connectAll()
         return START_STICKY
@@ -265,6 +311,7 @@ class MkfService : Service() {
             val snapshot = computer
             when (message.optString("t")) {
                 "push" -> executor.execute { receivePush(snapshot, message) }
+                "clip" -> if (Store.receiveClipboard(this@MkfService)) executor.execute { receiveClip(snapshot, message) }
                 "power" -> {
                     val state = message.optString("state")
                     Store.update(this@MkfService, snapshot.id) { it.copy(state = state, stateAt = System.currentTimeMillis()) }
@@ -286,6 +333,16 @@ class MkfService : Service() {
     // ------------------------------------------------------------ sending
 
     private fun handleSend(intent: Intent) {
+        if (intent.getStringExtra(EXTRA_COMPUTER) == ALL_COMPUTERS) {
+            val text = intent.getStringExtra(EXTRA_TEXT)
+            if (text.isNullOrEmpty()) return
+            rememberText(text)
+            connectAll()
+            val computers = Store.computers(this)
+            for (computer in computers) links[computer.id]?.post(JSONObject().put("t", "text").put("text", text))
+            Status.log("Texto copiado em ${computers.joinToString { it.name }}")
+            return
+        }
         val computer = Store.find(this, intent.getStringExtra(EXTRA_COMPUTER)) ?: return
         val uris = mutableListOf<Uri>()
         intent.clipData?.let { clip -> for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let { uris += it } }
@@ -295,6 +352,7 @@ class MkfService : Service() {
 
         if (uris.isEmpty()) {
             if (!text.isNullOrEmpty()) {
+                rememberText(text)
                 link.post(JSONObject().put("t", "text").put("text", text))
                 Status.log("Texto enviado para ${computer.name}")
             }
@@ -491,6 +549,87 @@ class MkfService : Service() {
         } else {
             notifyTransfer(notificationId, "Não foi possível receber de ${computer.name}", error)
         }
+    }
+
+    /** Something was copied on a computer: put it on the phone's clipboard (files: offer to download them). */
+    private fun receiveClip(computer: Computer, clip: JSONObject) {
+        val names = clip.optJSONArray("names")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+        when (clip.optString("kind")) {
+            "text" -> {
+                val text = clip.optString("text")
+                if (text.isEmpty() || isRecentText(text)) return
+                rememberText(text)
+                setClipboard(ClipData.newPlainText("MKF", text))
+                Status.log("Copiado de ${computer.name}: texto")
+            }
+            "image" -> {
+                val file = downloadClipImage(computer, clip.optString("id"), names.firstOrNull() ?: "imagem.png") ?: return
+                val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+                setClipboard(ClipData(ClipDescription("MKF", arrayOf("image/png")), ClipData.Item(uri)))
+                Status.log("Copiado de ${computer.name}: imagem")
+            }
+            "files" -> {
+                val download = PendingIntent.getForegroundService(
+                    this, CLIP_FILES_ID,
+                    Intent(this, MkfService::class.java).setAction(ACTION_DOWNLOAD_CLIP)
+                        .putExtra(EXTRA_COMPUTER, computer.id).putExtra(EXTRA_CLIP, clip.toString()),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                val count = clip.optInt("count", names.size)
+                val text = if (count > names.size) "${names.firstOrNull() ?: ""} e mais ${count - 1}" else describe(names)
+                notifications.notify(
+                    CLIP_FILES_ID,
+                    NotificationCompat.Builder(this, CHANNEL_CLIPBOARD)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle("Copiado em ${computer.name}")
+                        .setContentText("$text — toque para baixar")
+                        .setContentIntent(download)
+                        .setAutoCancel(true)
+                        .setTimeoutAfter(10 * 60 * 1000L)
+                        .addAction(0, "Baixar no celular", download)
+                        .build(),
+                )
+            }
+        }
+    }
+
+    private fun setClipboard(clip: ClipData) {
+        main.post {
+            runCatching { getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
+                .onFailure { Log.w("MKF", "não foi possível pôr na área de transferência: $it") }
+        }
+    }
+
+    /** The copied image, in the app's cache (only the latest one is kept). */
+    private fun downloadClipImage(computer: Computer, id: String, name: String): File? {
+        val folder = File(cacheDir, "clip")
+        folder.deleteRecursively()
+        folder.mkdirs()
+        val file = File(folder, safeName(name))
+        for (attempt in 1..3) {
+            try {
+                Link.open(computer.host, computer.port, computer.id).use { data ->
+                    data.send(JSONObject().put("t", "pget").put("id", id).put("index", 0).put("offset", 0))
+                    val header = data.receive(60000) ?: throw IOException("o computador fechou a conexão")
+                    if (!header.optBoolean("ok")) return null
+                    var remaining = header.getJSONArray("files").getJSONObject(0).optLong("s")
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(CHUNK)
+                        while (remaining > 0) {
+                            val n = data.read(buffer, minOf(buffer.size.toLong(), remaining).toInt(), 60000)
+                            if (n < 0) throw IOException("a conexão caiu")
+                            output.write(buffer, 0, n)
+                            remaining -= n
+                        }
+                    }
+                }
+                return file
+            } catch (e: Exception) {
+                Log.i("MKF", "imagem copiada em ${computer.name}: $e")
+                Thread.sleep(1000L * attempt)
+            }
+        }
+        return null
     }
 
     private fun safeName(name: String): String =

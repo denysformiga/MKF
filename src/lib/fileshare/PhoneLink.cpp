@@ -37,6 +37,13 @@ namespace {
 constexpr int kMaxAttempts = 6;
 constexpr qint64 kPushLifetimeMs = 24LL * 60 * 60 * 1000;
 constexpr int kMaxTextLength = 4 * 1024 * 1024;
+//! A phone that connects this long after something was copied still gets it.
+constexpr qint64 kClipLifetimeMs = 10LL * 60 * 1000;
+
+QString clipboardFolder()
+{
+  return QDir::cleanPath(platform::stagingRoot() + QStringLiteral("/../clipboard"));
+}
 
 QJsonObject parseMessage(const QByteArray &line)
 {
@@ -398,6 +405,7 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
   sendTo(phone, hello);
   LOG_INFO("phone link: %s connected from %s", qPrintable(phone->name), qPrintable(conn->peerAddress()));
   QMetaObject::invokeMethod(this, [this] { announcePushes(); }, Qt::QueuedConnection);
+  announceClip();
 
   QByteArray line;
   while (!m_stopping && conn->readLine(line, 60000)) {
@@ -409,6 +417,10 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
       sendTo(phone, pong);
     } else if (type == QStringLiteral("text")) {
       const QString text = message.value(QStringLiteral("text")).toString().left(kMaxTextLength);
+      {
+        std::scoped_lock lock(m_mutex);
+        m_textFromPhone = text;
+      }
       QMetaObject::invokeMethod(
           this,
           [this, text, name = phone->name] {
@@ -457,8 +469,11 @@ void PhoneLink::serveGet(const std::shared_ptr<Conn> &conn, const QJsonObject &m
   QStringList files;
   {
     std::scoped_lock lock(m_mutex);
-    if (auto push = m_pushes.find(message.value(QStringLiteral("id")).toString()); push != m_pushes.end())
+    const QString id = message.value(QStringLiteral("id")).toString();
+    if (auto push = m_pushes.find(id); push != m_pushes.end())
       files = push->second.files;
+    else if (!id.isEmpty() && id == m_clip.id)
+      files = m_clip.files;
   }
   if (files.isEmpty()) {
     QJsonObject header;
@@ -696,6 +711,81 @@ void PhoneLink::announcePushes()
         QStringLiteral("%1 será enviado quando o MKF do celular conectar (tela ligada)").arg(describe(waiting)), 6000
     );
   }
+}
+
+void PhoneLink::clipboardChanged(const platform::ClipboardContent &content)
+{
+  Clip clip;
+  clip.id = newId();
+  clip.created = nowMs();
+  if (!content.files.isEmpty()) {
+    clip.kind = QStringLiteral("files");
+    clip.files = content.files;
+    for (const auto &file : content.files)
+      clip.names.append(QFileInfo(file).fileName());
+  } else if (!content.text.isEmpty()) {
+    std::scoped_lock lock(m_mutex);
+    if (content.text == m_textFromPhone)
+      return; // it came from a phone
+    clip.kind = QStringLiteral("text");
+    clip.text = content.text;
+  } else if (!content.png.isEmpty()) {
+    // a file the phone downloads (pget), like the files sent to it
+    const QString name = QStringLiteral("imagem-%1.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
+    const QString path = QDir(clipboardFolder()).filePath(name);
+    bool written = false;
+    platform::runAsUser([&] {
+      QDir folder(clipboardFolder());
+      folder.removeRecursively(); // only the latest image is kept
+      QDir().mkpath(folder.path());
+      QFile file(path);
+      written = file.open(QIODevice::WriteOnly) && file.write(content.png) == content.png.size();
+    });
+    if (!written) {
+      LOG_WARN("phone link: could not keep the copied image for the phones");
+      return;
+    }
+    clip.kind = QStringLiteral("image");
+    clip.files = {path};
+    clip.names = {name};
+  } else {
+    return;
+  }
+  {
+    std::scoped_lock lock(m_mutex);
+    m_clip = clip;
+  }
+  announceClip();
+}
+
+void PhoneLink::announceClip()
+{
+  std::vector<std::shared_ptr<Phone>> phones;
+  QJsonObject message;
+  {
+    std::scoped_lock lock(m_mutex);
+    if (m_clip.id.isEmpty() || nowMs() - m_clip.created > kClipLifetimeMs)
+      return;
+    for (const auto &[phoneId, phone] : m_phones) {
+      if (m_clip.announcedTo.insert(phoneId).second)
+        phones.push_back(phone);
+    }
+    message[QStringLiteral("t")] = QStringLiteral("clip");
+    message[QStringLiteral("id")] = m_clip.id;
+    message[QStringLiteral("kind")] = m_clip.kind;
+    message[QStringLiteral("age")] = nowMs() - m_clip.created;
+    if (m_clip.kind == QStringLiteral("text")) {
+      message[QStringLiteral("text")] = m_clip.text;
+    } else {
+      message[QStringLiteral("names")] = QJsonArray::fromStringList(m_clip.names.mid(0, 20));
+      message[QStringLiteral("count")] = static_cast<int>(m_clip.files.size());
+    }
+  }
+  for (const auto &phone : phones)
+    sendTo(phone, message);
+  if (!phones.empty())
+    LOG_DEBUG("phone link: copied %s sent to %d phone(s)", qPrintable(message.value(QStringLiteral("kind")).toString()),
+              static_cast<int>(phones.size()));
 }
 
 void PhoneLink::answerDiscovery()

@@ -9,10 +9,13 @@
 #include "base/Log.h"
 #include "common/FileShareHooks.h"
 
+#include <QBuffer>
 #include <QDir>
+#include <QImage>
 #include <QFileInfo>
 #include <QMutex>
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <cwchar>
@@ -206,31 +209,99 @@ quint64 clipboardChangeCount()
 
 namespace {
 
-//! Reads the files on the clipboard in this process.
-QStringList readClipboardFiles()
+//! The bytes of a clipboard handle.
+QByteArray globalBytes(HANDLE handle)
 {
-  QStringList files;
-  if (!IsClipboardFormatAvailable(CF_HDROP))
-    return files;
-  if (!openClipboard()) {
-    LOG_WARN("file share: could not open the clipboard to read the copied files, error %lu", GetLastError());
-    return files;
+  QByteArray bytes;
+  if (handle == nullptr)
+    return bytes;
+  const SIZE_T size = GlobalSize(handle);
+  if (const void *data = GlobalLock(handle); data != nullptr) {
+    bytes = QByteArray(static_cast<const char *>(data), static_cast<qsizetype>(size));
+    GlobalUnlock(handle);
   }
-  auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP));
-  if (drop == nullptr)
-    LOG_WARN("file share: could not read the copied files from the clipboard, error %lu", GetLastError());
-  if (drop != nullptr) {
-    const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
-    for (UINT i = 0; i < count; ++i) {
-      const UINT length = DragQueryFileW(drop, i, nullptr, 0);
-      std::wstring path(length + 1, L'\0');
-      DragQueryFileW(drop, i, path.data(), length + 1);
-      path.resize(length);
-      files.append(QDir::fromNativeSeparators(QString::fromStdWString(path)));
+  return bytes;
+}
+
+//! Password managers mark what they copy so that clipboard history and
+//! clipboard monitors leave it alone. Call with the clipboard open.
+bool clipboardIsPrivate()
+{
+  static const UINT exclude = RegisterClipboardFormatW(L"ExcludeClipboardContentFromMonitorProcessing");
+  static const UINT history = RegisterClipboardFormatW(L"CanIncludeInClipboardHistory");
+  static const UINT cloud = RegisterClipboardFormatW(L"CanUploadToCloudClipboard");
+  if (IsClipboardFormatAvailable(exclude))
+    return true;
+  for (const UINT format : {history, cloud}) {
+    if (!IsClipboardFormatAvailable(format))
+      continue;
+    const QByteArray value = globalBytes(GetClipboardData(format));
+    if (value.size() >= static_cast<qsizetype>(sizeof(DWORD)) && *reinterpret_cast<const DWORD *>(value.constData()) == 0)
+      return true;
+  }
+  return false;
+}
+
+//! A device independent bitmap from the clipboard as the bytes of a .bmp file.
+QByteArray bmpFromDib(const QByteArray &dib)
+{
+  if (dib.size() < static_cast<qsizetype>(sizeof(BITMAPINFOHEADER)))
+    return {};
+  const auto *info = reinterpret_cast<const BITMAPINFOHEADER *>(dib.constData());
+  DWORD offset = info->biSize;
+  if (info->biSize == sizeof(BITMAPINFOHEADER) && info->biCompression == BI_BITFIELDS)
+    offset += 3 * sizeof(DWORD); // the color masks follow the header
+  DWORD colors = info->biClrUsed;
+  if (colors == 0 && info->biBitCount <= 8)
+    colors = 1u << info->biBitCount;
+  offset += colors * sizeof(RGBQUAD);
+  BITMAPFILEHEADER file = {};
+  file.bfType = 0x4D42; // "BM"
+  file.bfSize = static_cast<DWORD>(sizeof(file) + dib.size());
+  file.bfOffBits = static_cast<DWORD>(sizeof(file) + offset);
+  return QByteArray(reinterpret_cast<const char *>(&file), sizeof(file)) + dib;
+}
+
+//! What is on the clipboard, read in this process: "F\n" and one file per
+//! line, "T\n" and UTF-8 text, "I\n" and a PNG or BMP image, or nothing.
+QByteArray readClipboardRaw()
+{
+  if (CountClipboardFormats() == 0)
+    return {};
+  if (!openClipboard()) {
+    LOG_WARN("file share: could not open the clipboard, error %lu", GetLastError());
+    return {};
+  }
+  static const UINT pngFormat = RegisterClipboardFormatW(L"PNG");
+  QByteArray raw;
+  if (clipboardIsPrivate()) {
+    LOG_DEBUG("file share: the clipboard content is marked private");
+  } else if (IsClipboardFormatAvailable(CF_HDROP)) {
+    raw = "F\n";
+    if (auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP)); drop != nullptr) {
+      const UINT count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+      for (UINT i = 0; i < count; ++i) {
+        const UINT length = DragQueryFileW(drop, i, nullptr, 0);
+        std::wstring path(length + 1, L'\0');
+        DragQueryFileW(drop, i, path.data(), length + 1);
+        path.resize(length);
+        raw += QDir::toNativeSeparators(QString::fromStdWString(path)).toUtf8() + '\n';
+      }
+    } else {
+      LOG_WARN("file share: could not read the copied files from the clipboard, error %lu", GetLastError());
     }
+  } else if (IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+    const QByteArray text = globalBytes(GetClipboardData(CF_UNICODETEXT));
+    const auto *chars = reinterpret_cast<const wchar_t *>(text.constData());
+    const qsizetype length = static_cast<qsizetype>(wcsnlen(chars, static_cast<size_t>(text.size()) / sizeof(wchar_t)));
+    raw = "T\n" + QString::fromWCharArray(chars, length).toUtf8();
+  } else if (IsClipboardFormatAvailable(pngFormat)) {
+    raw = "I\n" + globalBytes(GetClipboardData(pngFormat));
+  } else if (IsClipboardFormatAvailable(CF_DIB)) {
+    raw = "I\n" + bmpFromDib(globalBytes(GetClipboardData(CF_DIB)));
   }
   CloseClipboard();
-  return files;
+  return raw;
 }
 
 void enablePrivilege(const wchar_t *name)
@@ -382,30 +453,56 @@ int runAsUserProcess(const QString &program, const QStringList &arguments, int t
   return timedOut ? -1 : static_cast<int>(exitCode);
 }
 
-//! The elevated core (SYSTEM) does not see the files Explorer puts on the
-//! clipboard, so it runs itself as the logged on user in helper mode
-//! (printClipboardFiles) and reads the list from its output.
-QStringList readClipboardFilesAsUser()
+//! The elevated core (SYSTEM) does not see what Explorer and other apps put
+//! on the clipboard, so it runs itself as the logged on user in helper mode
+//! (printClipboard) and reads its output.
+QByteArray readClipboardRawAsUser()
 {
   wchar_t exe[MAX_PATH] = {0};
   GetModuleFileNameW(nullptr, exe, MAX_PATH);
   QByteArray output;
-  QStringList files;
-  if (runAsUserProcess(QString::fromWCharArray(exe), {QString::fromLatin1(kClipboardHelperArg)}, 5000, &output) < 0)
-    return files;
-  for (const auto &line : QString::fromUtf8(output).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-    if (const QString path = line.trimmed(); !path.isEmpty())
-      files.append(QDir::fromNativeSeparators(path));
-  }
-  LOG_DEBUG("file share: clipboard helper found %d file(s)", static_cast<int>(files.size()));
-  return files;
+  if (runAsUserProcess(QString::fromWCharArray(exe), {QString::fromLatin1(kClipboardHelperArg)}, 8000, &output) < 0)
+    return {};
+  return output;
 }
 
 } // namespace
 
-QStringList clipboardFiles()
+ClipboardContent clipboardContent()
 {
-  return runningAsSystem() ? readClipboardFilesAsUser() : readClipboardFiles();
+  constexpr qsizetype kMaxText = 1024 * 1024;
+  const QByteArray raw = runningAsSystem() ? readClipboardRawAsUser() : readClipboardRaw();
+  ClipboardContent content;
+  if (raw.size() < 2 || raw.at(1) != '\n')
+    return content;
+  const QByteArray payload = raw.mid(2);
+  switch (raw.at(0)) {
+  case 'F':
+    for (const auto &line : QString::fromUtf8(payload).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+      if (const QString path = line.trimmed(); !path.isEmpty())
+        content.files.append(QDir::fromNativeSeparators(path));
+    }
+    break;
+  case 'T':
+    content.text = QString::fromUtf8(payload).left(kMaxText);
+    break;
+  case 'I':
+    if (payload.startsWith("\x89PNG")) {
+      content.png = payload;
+    } else if (QImage image; image.loadFromData(payload)) {
+      QBuffer buffer(&content.png);
+      buffer.open(QIODevice::WriteOnly);
+      image.save(&buffer, "PNG");
+    }
+    break;
+  default:
+    break;
+  }
+  LOG_DEBUG(
+      "file share: clipboard has %d file(s), %d characters, %d bytes of image", static_cast<int>(content.files.size()),
+      static_cast<int>(content.text.size()), static_cast<int>(content.png.size())
+  );
+  return content;
 }
 
 int runUserProgram(const QString &program, const QStringList &arguments, int timeoutMs)
@@ -413,13 +510,18 @@ int runUserProgram(const QString &program, const QStringList &arguments, int tim
   return runAsUserProcess(program, arguments, timeoutMs, nullptr);
 }
 
-int printClipboardFiles()
+int printClipboard()
 {
-  QByteArray output;
-  for (const auto &file : readClipboardFiles())
-    output += QDir::toNativeSeparators(file).toUtf8() + '\n';
-  DWORD written = 0;
-  WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), output.constData(), static_cast<DWORD>(output.size()), &written, nullptr);
+  const QByteArray output = readClipboardRaw();
+  const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+  qsizetype done = 0;
+  while (done < output.size()) {
+    DWORD written = 0;
+    const DWORD chunk = static_cast<DWORD>(std::min<qsizetype>(output.size() - done, 1 << 20));
+    if (!WriteFile(out, output.constData() + done, chunk, &written, nullptr) || written == 0)
+      return 1;
+    done += written;
+  }
   return 0;
 }
 

@@ -31,16 +31,25 @@ void shutdown();
 //! Changes every time the system clipboard changes.
 quint64 clipboardChangeCount();
 
-//! The files currently on the clipboard, or an empty list.
-QStringList clipboardFiles();
+//! What is on the clipboard: files, else text, else an image. Content that
+//! password managers mark as private (not for clipboard history) is left out.
+struct ClipboardContent
+{
+  QStringList files;
+  QString text;
+  QByteArray png; //!< the image, as PNG
+};
 
-//! Command line argument of deskflow-core for printClipboardFiles().
-inline constexpr char kClipboardHelperArg[] = "--fileshare-clipboard-files";
+//! Reads the clipboard (Windows: as the logged on user, see printClipboard()).
+ClipboardContent clipboardContent();
 
-//! Helper mode (Windows): prints the files on the clipboard, one per line in
-//! UTF-8, and returns the exit code. The elevated core runs it as the logged
-//! on user, because SYSTEM does not see the files copied in Explorer.
-int printClipboardFiles();
+//! Command line argument of deskflow-core for printClipboard().
+inline constexpr char kClipboardHelperArg[] = "--fileshare-clipboard";
+
+//! Helper mode (Windows): prints what is on the clipboard and returns the exit
+//! code. The elevated core runs it as the logged on user, because SYSTEM does
+//! not see what Explorer and other apps put on the clipboard.
+int printClipboard();
 
 //! Puts files on the clipboard as if they had been copied (Windows: cut) in
 //! the file manager. Returns the clipboard change count after the write.

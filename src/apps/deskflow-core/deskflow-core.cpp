@@ -77,7 +77,7 @@ int main(int argc, char **argv)
 #if defined(Q_OS_WIN)
   // helper started by the elevated core to read the clipboard as the user
   if (argc == 2 && std::strcmp(argv[1], deskflow::fileshare::platform::kClipboardHelperArg) == 0)
-    return deskflow::fileshare::platform::printClipboardFiles();
+    return deskflow::fileshare::platform::printClipboard();
 
   ArchMiscWindows::setInstanceWin32(GetModuleHandle(nullptr));
 #endif

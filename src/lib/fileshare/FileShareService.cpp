@@ -332,16 +332,22 @@ void FileShareService::pollClipboard()
     return;
 
   const QString staging = QDir::cleanPath(QDir::fromNativeSeparators(platform::stagingRoot()));
+  platform::ClipboardContent content = platform::clipboardContent();
   QStringList files;
-  const QStringList clipboard = platform::clipboardFiles();
-  for (const auto &file : clipboard) {
+  for (const auto &file : std::as_const(content.files)) {
     if (!isInside(file, staging))
       files.append(file);
   }
   LOG_DEBUG(
-      "file share: clipboard changed, %d file(s), %d outside the incoming folder", static_cast<int>(clipboard.size()),
-      static_cast<int>(files.size())
+      "file share: clipboard changed, %d file(s), %d outside the incoming folder, %d characters, %d bytes of image",
+      static_cast<int>(content.files.size()), static_cast<int>(files.size()), static_cast<int>(content.text.size()),
+      static_cast<int>(content.png.size())
   );
+  // what was copied here also goes to the phones (not what was there when MKF started)
+  if (m_phoneLink != nullptr && !first && (content.files.isEmpty() || !files.isEmpty())) {
+    content.files = files;
+    m_phoneLink->clipboardChanged(content);
+  }
   if (files.isEmpty())
     return;
 

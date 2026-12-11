@@ -29,7 +29,7 @@ quint64 clipboardChangeCount()
   return 0;
 }
 
-QStringList clipboardFiles()
+ClipboardContent clipboardContent()
 {
   return {};
 }

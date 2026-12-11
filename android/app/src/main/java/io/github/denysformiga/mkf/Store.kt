@@ -127,6 +127,11 @@ object Store {
 
     fun setDeviceName(context: Context, name: String) = prefs(context).edit().putString("name", name.trim()).apply()
 
+    /** Put on the phone's clipboard what is copied on the computers. */
+    fun receiveClipboard(context: Context) = prefs(context).getBoolean("clipReceive", true)
+
+    fun setReceiveClipboard(context: Context, value: Boolean) = prefs(context).edit().putBoolean("clipReceive", value).apply()
+
     fun startOnBoot(context: Context) = prefs(context).getBoolean("boot", true)
 
     fun setStartOnBoot(context: Context, value: Boolean) = prefs(context).edit().putBoolean("boot", value).apply()

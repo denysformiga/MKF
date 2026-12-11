@@ -1,6 +1,7 @@
 package io.github.denysformiga.mkf
 
 import android.Manifest
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -10,6 +11,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.service.quicksettings.Tile
+import android.service.quicksettings.TileService
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -147,6 +150,7 @@ private fun MainScreen() {
     var address by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(Store.deviceName(context)) }
     var boot by remember { mutableStateOf(Store.startOnBoot(context)) }
+    var receiveClipboard by remember { mutableStateOf(Store.receiveClipboard(context)) }
     var details by remember { mutableStateOf<Computer?>(null) }
     var relay by remember { mutableStateOf(Store.relay(context)) }
     var plug by remember { mutableStateOf(Store.plug(context)) }
@@ -355,6 +359,13 @@ private fun MainScreen() {
             })
             Text("Iniciar quando o celular ligar", Modifier.padding(start = 12.dp))
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = receiveClipboard, onCheckedChange = {
+                receiveClipboard = it
+                Store.setReceiveClipboard(context, it)
+            })
+            Text("Colar aqui o que eu copiar no computador", Modifier.padding(start = 12.dp))
+        }
 
         Spacer(Modifier.height(8.dp))
         Text("Como usar", style = MaterialTheme.typography.titleMedium)
@@ -363,7 +374,11 @@ private fun MainScreen() {
                 "No Mac: Serviços → Enviar para o celular (MKF). Ele chega na pasta Download do celular.\n" +
                 "• No celular: Compartilhar → escolha o computador. O arquivo vai para a pasta Downloads dele; " +
                 "um texto vai para a área de transferência.\n" +
-                "• Para enviar o que você copiou, use \"Enviar área de transferência\" na notificação do MKF.\n" +
+                "• O que você copia no computador (texto ou imagem) já fica pronto para colar no celular. " +
+                "Arquivos copiados aparecem numa notificação, para baixar se quiser.\n" +
+                "• Para mandar ao computador o que você copiou no celular: puxe as configurações rápidas e toque em " +
+                "\"Copiar no PC\" (adicione o botão na primeira vez, pelo lápis), ou use \"Enviar área de transferência\" " +
+                "na notificação do MKF. Com um texto selecionado, toque em \"Copiar no computador\" no menu.\n" +
                 "• O MKF só fica conectado com a tela ligada, para gastar pouca bateria.",
         )
         if (Status.messages.isNotEmpty()) {
@@ -500,19 +515,69 @@ class ClipboardSendActivity : ComponentActivity() {
             return
         }
         val item = clip.getItemAt(0)
-        val share = Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND)
         val uri = item.uri
         if (uri != null) {
+            // an image or a file: choose the computer, it goes to its Downloads
+            val share = Intent(this, ShareActivity::class.java).setAction(Intent.ACTION_SEND)
             share.putExtra(Intent.EXTRA_STREAM, uri)
             share.clipData = ClipData.newRawUri("mkf", uri)
             share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             share.type = contentResolver.getType(uri) ?: "*/*"
+            startActivity(share)
         } else {
-            share.putExtra(Intent.EXTRA_TEXT, item.coerceToText(this).toString())
-            share.type = "text/plain"
+            sendTextToComputers(this, item.coerceToText(this).toString())
         }
-        startActivity(share)
         finish()
+    }
+}
+
+/** Puts a text on the clipboard of every connected computer. */
+fun sendTextToComputers(context: Context, text: String) {
+    if (text.isEmpty()) {
+        Toast.makeText(context, "A área de transferência está vazia", Toast.LENGTH_SHORT).show()
+        return
+    }
+    if (Store.computers(context).isEmpty()) {
+        Toast.makeText(context, "Pareie um computador no app MKF primeiro", Toast.LENGTH_LONG).show()
+        return
+    }
+    MkfService.start(
+        context,
+        Intent(MkfService.ACTION_SEND).putExtra(MkfService.EXTRA_COMPUTER, MkfService.ALL_COMPUTERS)
+            .putExtra(MkfService.EXTRA_TEXT, text),
+    )
+    Toast.makeText(context, "Copiado no computador", Toast.LENGTH_SHORT).show()
+}
+
+/** "Copiar no computador" in the menu that appears over selected text. */
+class ProcessTextActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sendTextToComputers(this, intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() ?: "")
+        finish()
+    }
+}
+
+/** Quick settings tile: sends what was copied on the phone (one tap). */
+class ClipboardTileService : TileService() {
+    override fun onStartListening() {
+        super.onStartListening()
+        qsTile?.apply {
+            state = if (Status.connected.values.any { it }) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+            updateTile()
+        }
+    }
+
+    override fun onClick() {
+        super.onClick()
+        // only the app in front may read the clipboard: a see-through activity reads it
+        val intent = Intent(this, ClipboardSendActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(intent)
+        }
     }
 }
 
