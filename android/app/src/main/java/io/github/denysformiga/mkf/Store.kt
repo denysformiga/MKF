@@ -5,7 +5,10 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -161,12 +164,30 @@ object Store {
     }
 
     fun computerIdFromShortcut(shortcutId: String?) = shortcutId?.removePrefix("computer-")
+
+    /** Apps that switch the server's smart plug, in order of preference: package and name. */
+    private val plugApps = listOf(
+        "com.tuya.smartlife" to "Smart Life",
+        "com.google.android.apps.chromecast.app" to "Google Home",
+        "com.amazon.dee.app" to "Alexa",
+        "com.tuya.smart" to "Tuya Smart",
+    )
+
+    /** The installed app to switch on the plug with, as (launch intent, name). */
+    fun plugApp(context: Context): Pair<Intent, String>? = plugApps.firstNotNullOfOrNull { (pkg, name) ->
+        context.packageManager.getLaunchIntentForPackage(pkg)?.let { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) to name }
+    }
 }
 
 /** What the screens show: connection state and transfers. Written from service threads. */
 object Status {
     val connected = mutableStateMapOf<String, Boolean>()
     val messages = mutableStateListOf<String>()
+
+    /** The computer being woken (Ligar), what is happening, and whether the user must switch on the plug. */
+    var waking by mutableStateOf<String?>(null)
+    var wakeText by mutableStateOf("")
+    var wakeNeedsPlug by mutableStateOf(false)
 
     fun log(message: String) {
         messages.add(0, message)

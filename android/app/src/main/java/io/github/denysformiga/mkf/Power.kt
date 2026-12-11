@@ -156,11 +156,13 @@ object Power {
     /**
      * Wakes [computer] from wherever the phone is: on the home network
      * directly; away through the relay, switching on its smart plug and
-     * waiting for it to boot when it is off. Blocking: call on a background
+     * waiting for it to boot when it is off. Without a plug configured,
+     * [needPlug] asks the user to switch the plug on (Smart Life, Google
+     * Home, Alexa) and the relay is awaited. Blocking: call on a background
      * thread. [progress] gets a short status text; returns true once the
      * computer answers.
      */
-    fun wake(context: Context, computer: Computer, progress: (String) -> Unit): Boolean {
+    fun wake(context: Context, computer: Computer, needPlug: () -> Unit = {}, progress: (String) -> Unit): Boolean {
         if (isReachable(computer)) {
             progress("${computer.name} já está ligado")
             return true
@@ -192,11 +194,32 @@ object Power {
                     relayName = relayHello(relay)
                 }
             }
+            if (relayName == null && !plug.configured) {
+                // at home the packet above may have been enough
+                val local = System.currentTimeMillis()
+                while (System.currentTimeMillis() - local < 15_000) {
+                    if (isReachable(computer)) {
+                        progress("${computer.name} ligado")
+                        return true
+                    }
+                    Thread.sleep(3000)
+                }
+                // the relay is off: the user switches its plug on, MKF waits for it to boot
+                needPlug()
+                val started = System.currentTimeMillis()
+                while (relayName == null && System.currentTimeMillis() - started < 8 * 60_000) {
+                    progress("Ligue a tomada do servidor. Esperando a ponte… ${(System.currentTimeMillis() - started) / 1000}s")
+                    Thread.sleep(10_000)
+                    relayName = relayHello(relay)
+                }
+                if (relayName == null) {
+                    progress("A ponte não ligou em 8 minutos. Confira a tomada e se o servidor liga sozinho quando recebe energia.")
+                    return false
+                }
+            }
             if (relayName != null) {
                 progress("Acordando ${computer.name} pela ponte ($relayName)…")
                 runCatching { relayWake(relay, computer.mac) }.onFailure { progress("Ponte: ${it.message}") }
-            } else if (!plug.configured) {
-                progress("A ponte não respondeu; tentando só pela rede local…")
             } else {
                 progress("O servidor não ligou a tempo")
                 return false

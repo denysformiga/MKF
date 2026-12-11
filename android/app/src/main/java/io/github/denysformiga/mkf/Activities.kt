@@ -172,13 +172,12 @@ private fun MainScreen() {
         MkfService.refresh(context)
     }
 
+    var showWake by remember { mutableStateOf(false) }
+
     fun wake(computer: Computer) {
-        dialog = "Ligando ${computer.name}…"
-        scope.launch(Dispatchers.IO) {
-            val ok = Power.wake(context, computer) { text -> scope.launch { dialog = text } }
-            if (ok) MkfService.refresh(context)
-            scope.launch { computers = Store.computers(context) }
-        }
+        // the service does it, so it goes on while you switch the plug on in another app
+        showWake = true
+        MkfService.start(context, Intent(MkfService.ACTION_WAKE).putExtra(MkfService.EXTRA_COMPUTER, computer.id))
     }
 
     fun search() = scope.launch {
@@ -499,6 +498,37 @@ private fun MainScreen() {
                 }) { Text(if (hibernate) "Hibernar" else "Dormir") }
             },
             dismissButton = { TextButton(onClick = { powerAsk = null }) { Text("Cancelar") } },
+        )
+    }
+
+    if (showWake && Status.wakeText.isNotEmpty()) {
+        val plugApp = if (Status.wakeNeedsPlug) Store.plugApp(context) else null
+        AlertDialog(
+            onDismissRequest = { showWake = false },
+            title = { Text("Ligar") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(Status.wakeText)
+                    if (Status.wakeNeedsPlug) {
+                        Text(
+                            "A ponte (o servidor da sua casa) está desligada. Ligue a tomada dele" +
+                                (plugApp?.let { " no ${it.second}" } ?: "") +
+                                ": o MKF espera o servidor iniciar e acorda o computador sozinho, mesmo com o app fechado.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (plugApp != null) {
+                    TextButton(onClick = { context.startActivity(plugApp.first) }) { Text("Abrir ${plugApp.second}") }
+                } else {
+                    TextButton(onClick = { showWake = false }) { Text("OK") }
+                }
+            },
+            dismissButton = if (plugApp != null) {
+                { TextButton(onClick = { showWake = false }) { Text("Fechar") } }
+            } else null,
         )
     }
 

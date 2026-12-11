@@ -55,6 +55,8 @@ class MkfService : Service() {
         const val ALL_COMPUTERS = "*"
         const val EXTRA_TEXT = "text"
         const val EXTRA_CLIP = "clip"
+        /** Wakes a computer (EXTRA_COMPUTER): runs here, so it goes on while the user is in another app. */
+        const val ACTION_WAKE = "io.github.denysformiga.mkf.WAKE"
         /** Asks a computer to sleep or hibernate (EXTRA_COMPUTER, EXTRA_POWER). */
         const val ACTION_POWER = "io.github.denysformiga.mkf.POWER"
         const val EXTRA_POWER = "power"
@@ -191,6 +193,13 @@ class MkfService : Service() {
         if (intent?.action == ACTION_SEND) {
             screenOn = true // the user is sharing, so the screen is on
             handleSend(intent)
+        } else if (intent?.action == ACTION_WAKE) {
+            Store.find(this, intent.getStringExtra(EXTRA_COMPUTER))?.let { computer ->
+                if (Status.waking == null) {
+                    Status.waking = computer.id
+                    executor.execute { runWake(computer) }
+                }
+            }
         } else if (intent?.action == ACTION_POWER) {
             val computer = Store.find(this, intent.getStringExtra(EXTRA_COMPUTER))
             val action = intent.getStringExtra(EXTRA_POWER)
@@ -425,6 +434,47 @@ class MkfService : Service() {
                     .put("count", names.size).put("bytes", sizes.sum()),
             )
         }
+    }
+
+    /** Ligar: wakes the computer and shows the progress (with the plug app's button when needed). */
+    private fun runWake(computer: Computer) {
+        val id = ("wake" + computer.id).hashCode()
+        Status.wakeNeedsPlug = false
+        Status.wakeText = "Ligando ${computer.name}…"
+        fun show(text: String) {
+            Status.wakeText = text
+            val plugApp = if (Status.wakeNeedsPlug) Store.plugApp(this) else null
+            notifications.notify(
+                id,
+                NotificationCompat.Builder(this, CHANNEL_TRANSFERS)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle("Ligando ${computer.name}")
+                    .setContentText(text)
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true)
+                    .setProgress(0, 0, true)
+                    .apply {
+                        if (plugApp != null) {
+                            addAction(
+                                0, "Abrir ${plugApp.second}",
+                                PendingIntent.getActivity(this@MkfService, id, plugApp.first, PendingIntent.FLAG_IMMUTABLE),
+                            )
+                        }
+                    }
+                    .build(),
+            )
+        }
+        val ok = try {
+            Power.wake(this, computer, needPlug = { Status.wakeNeedsPlug = true }, progress = ::show)
+        } catch (e: Exception) {
+            show("Erro: ${e.message}")
+            false
+        }
+        Status.wakeNeedsPlug = false
+        Status.waking = null
+        notifyTransfer(id, if (ok) "${computer.name} ligado" else "Não foi possível ligar ${computer.name}", Status.wakeText)
+        Status.log(Status.wakeText)
+        if (ok) connectAll()
     }
 
     /** Puts a text copied on the phone on the clipboard of every computer. */

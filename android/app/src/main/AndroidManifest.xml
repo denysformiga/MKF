@@ -18,6 +18,14 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- the apps that switch the server's smart plug (Ligar opens one of them) -->
+    <queries>
+        <package android:name="com.tuya.smartlife" />
+        <package android:name="com.google.android.apps.chromecast.app" />
+        <package android:name="com.amazon.dee.app" />
+        <package android:name="com.tuya.smart" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

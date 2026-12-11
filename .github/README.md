@@ -155,9 +155,14 @@ No app do celular, cada computador mostra se está **Ligado**, **Dormindo** ou
   casa com o [Tailscale](https://tailscale.com) que recebe o pedido e acorda o
   PC na rede local. O status de fora de casa vem pelo Tailscale (instale-o
   também no PC).
-- **Ponte desligada:** se ela estiver numa tomada inteligente Tuya / Smart
-  Life, o MKF liga a tomada, espera a ponte iniciar e só então acorda o PC.
-  Tudo com um toque só.
+- **Ponte desligada:** se ela estiver numa tomada inteligente, o MKF avisa e
+  mostra o botão **Abrir Smart Life** (ou Google Home / Alexa, o que estiver
+  instalado). Ligue a tomada lá: o MKF espera a ponte iniciar e acorda o PC
+  sozinho, mesmo com o app fechado, e avisa numa notificação quando o PC
+  ligar. O computador da ponte precisa ligar sozinho quando recebe energia
+  (opção da BIOS, algo como "AC Power Recovery" ou "Power On AC").
+  Opcional: com uma conta de desenvolvedor da Tuya (que pede um plano de
+  teste renovável), o próprio MKF liga a tomada, com um toque só.
 
 O caminho inverso também: com o computador ligado e conectado, os botões
 **Dormir** e **Hibernar** colocam ele para dormir ou hibernar (depois de uma
