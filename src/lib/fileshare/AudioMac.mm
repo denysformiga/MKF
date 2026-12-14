@@ -8,6 +8,11 @@
 
 #include "base/Log.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
+
 #import <AVFoundation/AVFoundation.h>
 
 #include <algorithm>
@@ -85,29 +90,50 @@ public:
   //! Core Audio error -10875) or yields only silence, again without it.
   bool startEngine(bool voiceProcessing, QString &error)
   {
-    struct Mode
-    {
-      bool voiceProcessing;
-      bool rendering;
-      const char *name;
-    };
-    static const Mode withProcessing[] = {
-        {true, true, "with voice processing"},
-        {true, false, "with voice processing, no output"},
-        {false, false, "without voice processing"},
-    };
-    static const Mode plain[] = {{false, false, "without voice processing"}};
-    const Mode *modes = voiceProcessing ? withProcessing : plain;
-    const int count = voiceProcessing ? 3 : 1;
-    for (int i = 0; i < count; ++i) {
-      if (tryStart(modes[i].voiceProcessing, modes[i].rendering, error))
+    // a Mac where voice processing failed or gave only silence before starts
+    // without it right away (no seconds lost at every start)
+    if (voiceProcessing && plainPreferred()) {
+      LOG_INFO("microphone: this Mac works without voice processing, starting so");
+      voiceProcessing = false;
+    }
+    if (voiceProcessing) {
+      if (tryStart(true, true, error))
         return true;
-      LOG_WARN("microphone: could not start %s: %s", modes[i].name, qPrintable(error));
+      LOG_WARN("microphone: could not start with voice processing: %s", qPrintable(error));
+      setPlainPreferred();
       @autoreleasepool {
         stopEngine();
       }
     }
+    for (int attempt = 1; attempt <= 3; ++attempt) {
+      if (tryStart(false, false, error))
+        return true;
+      LOG_WARN("microphone: could not start (attempt %d): %s", attempt, qPrintable(error));
+      @autoreleasepool {
+        stopEngine();
+      }
+      [NSThread sleepForTimeInterval:0.3]; // the device may still be held by the previous engine
+    }
     return false;
+  }
+
+  //! Whether voice processing failed on this Mac before (kept in the cache folder).
+  static QString plainMarker()
+  {
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/MKF/mic-plain");
+  }
+
+  static bool plainPreferred()
+  {
+    return QFileInfo::exists(plainMarker());
+  }
+
+  static void setPlainPreferred()
+  {
+    QDir().mkpath(QFileInfo(plainMarker()).absolutePath());
+    QFile file(plainMarker());
+    if (file.open(QIODevice::WriteOnly))
+      file.write("voice processing did not work here\n");
   }
 
   bool tryStart(bool voiceProcessing, bool rendering, QString &error)
@@ -245,19 +271,31 @@ private:
                 }];
   }
 
-  //! Voice processing can deliver only silence (or nothing) on some setups:
-  //! after 3 s without any sound, capture without it.
+  //! 1.5 s after a start: voice processing that delivers only silence, or a
+  //! capture that delivers nothing, starts again without voice processing
+  //! (up to 3 times, then it gives up until the next request).
   void checkForSilence()
   {
-    if (!m_voiceProcessing)
-      return;
     std::shared_ptr<bool> alive = m_alive;
     const long long framesBefore = m_stats->frames;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-      if (!*alive || !m_voiceProcessing || m_stats->peak > 0)
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+      if (!*alive)
         return;
-      LOG_WARN("microphone: only silence with voice processing (%lld frames), capturing without it",
-               static_cast<long long>(m_stats->frames - framesBefore));
+      const long long frames = m_stats->frames - framesBefore;
+      if (m_voiceProcessing && m_stats->peak == 0) {
+        LOG_WARN("microphone: only silence with voice processing (%lld frames), capturing without it", frames);
+        setPlainPreferred();
+      } else if (frames == 0) {
+        LOG_WARN("microphone: no audio from the microphone, starting it again");
+      } else {
+        LOG_INFO("microphone: audio flowing (%lld frames in 1.5 s)", frames);
+        m_restarts = 0;
+        return;
+      }
+      if (++m_restarts > 3) {
+        LOG_WARN("microphone: giving up until the next request");
+        return;
+      }
       restart(false);
     });
   }
@@ -274,6 +312,7 @@ private:
   std::shared_ptr<bool> m_alive = std::make_shared<bool>(true);
   std::shared_ptr<Stats> m_stats = std::make_shared<Stats>();
   bool m_voiceProcessing = true;
+  int m_restarts = 0;
   AVAudioEngine *m_engine = nil;
   id m_observer = nil;
 };
