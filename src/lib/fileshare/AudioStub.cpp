@@ -29,7 +29,7 @@ std::unique_ptr<Player> Player::open(QString &error)
   return nullptr;
 }
 
-std::unique_ptr<Capture> Capture::start(Callback, QString &error)
+std::unique_ptr<Capture> Capture::start(Callback, Report, QString &error)
 {
   error = QStringLiteral("emprestar o microfone não é suportado neste sistema");
   return nullptr;

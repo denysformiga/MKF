@@ -47,7 +47,8 @@ public:
 
   //! Sink: the other computer (re)connected; tell it whether the mic is wanted.
   void peerConnected();
-  //! Source: a "mic" control message.
+  //! A "mic" control message. Source: the microphone is wanted or not. Sink:
+  //! what the source says about its microphone, {"t":"mic","log":...,"notice":...}.
   void handleControl(const QJsonObject &message);
   //! Sink, worker thread: an {"t":"audio"} connection, until it closes.
   void serveAudio(const std::shared_ptr<Conn> &conn);
@@ -55,6 +56,7 @@ public:
 private:
   void watchLoop();
   void sourceLoop();
+  void report(const QString &log, const QString &notice);
 
   const bool m_sink;
   QString m_defaultMarker;

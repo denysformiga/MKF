@@ -155,8 +155,18 @@ void MicShare::serveAudio(const std::shared_ptr<Conn> &conn)
 
 void MicShare::handleControl(const QJsonObject &message)
 {
-  if (m_sink || message.value(QStringLiteral("t")).toString() != QStringLiteral("mic"))
+  if (message.value(QStringLiteral("t")).toString() != QStringLiteral("mic"))
     return;
+  if (m_sink) {
+    // the other computer's side of the story, so one log is enough to see what failed
+    const QString log = message.value(QStringLiteral("log")).toString().left(500).simplified();
+    const QString notice = message.value(QStringLiteral("notice")).toString().left(500).simplified();
+    if (!log.isEmpty())
+      LOG_INFO("microphone: on the other computer: %s", qPrintable(log));
+    if (!notice.isEmpty())
+      m_notify(QStringLiteral("Microfone do Mac"), notice);
+    return;
+  }
   const bool on = message.value(QStringLiteral("on")).toBool();
   std::scoped_lock lock(m_mutex);
   m_wanted = on;
@@ -165,6 +175,17 @@ void MicShare::handleControl(const QJsonObject &message)
     m_spawn([this] { sourceLoop(); });
   }
   m_cv.notify_all();
+}
+
+void MicShare::report(const QString &log, const QString &notice)
+{
+  LOG_INFO("microphone: %s", qPrintable(log));
+  QJsonObject message;
+  message[QStringLiteral("t")] = QStringLiteral("mic");
+  message[QStringLiteral("log")] = log;
+  if (!notice.isEmpty())
+    message[QStringLiteral("notice")] = notice;
+  m_sendControl(message);
 }
 
 void MicShare::sourceLoop()
@@ -207,10 +228,10 @@ void MicShare::sourceLoop()
             m_queue.erase(m_queue.begin(), m_queue.begin() + static_cast<long>(m_queue.size() - kMaxQueuedBytes));
           m_cv.notify_all();
         },
-        error
+        [this](const QString &log, const QString &notice) { report(log, notice); }, error
     );
     if (!capture) {
-      LOG_WARN("microphone: %s", qPrintable(error));
+      report(QStringLiteral("could not capture: %1").arg(error), error);
       m_notify(QStringLiteral("Não foi possível emprestar o microfone"), error);
       conn->close();
       std::scoped_lock lock(m_mutex);

@@ -50,10 +50,14 @@ class Capture
 public:
   using Callback = std::function<void(const int16_t *samples, std::size_t count)>;
 
+  //! What happens with the microphone: \p log for the log of both computers
+  //! and, when the user can do something about it, \p notice (else empty).
+  using Report = std::function<void(const QString &log, const QString &notice)>;
+
   virtual ~Capture() = default;
 
-  //! Starts capturing; \p callback runs on an audio thread.
-  static std::unique_ptr<Capture> start(Callback callback, QString &error);
+  //! Starts capturing; \p callback runs on an audio thread, \p report on any thread.
+  static std::unique_ptr<Capture> start(Callback callback, Report report, QString &error);
 };
 
 } // namespace deskflow::fileshare::audio
