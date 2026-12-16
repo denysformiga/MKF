@@ -26,6 +26,9 @@ using PasteRequestHandler = std::function<bool(const PasteTarget &target)>;
 //! Prepares the process (macOS: no Dock icon) and installs the paste
 //! shortcut interceptor. Must be called from the main thread.
 void init(PasteRequestHandler handler);
+
+//! Whether the paste shortcut can be seen (macOS: needs the Accessibility permission).
+bool pasteShortcutWatched();
 void shutdown();
 
 //! Changes every time the system clipboard changes.

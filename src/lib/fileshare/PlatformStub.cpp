@@ -16,6 +16,11 @@
 
 namespace deskflow::fileshare::platform {
 
+bool pasteShortcutWatched()
+{
+  return true;
+}
+
 void init(PasteRequestHandler)
 {
 }

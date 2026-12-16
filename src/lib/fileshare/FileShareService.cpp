@@ -10,6 +10,7 @@
 #include "common/Constants.h"
 #include "common/FileShareHooks.h"
 #include "common/Settings.h"
+#include "common/VersionInfo.h"
 #include "fileshare/MicShare.h"
 #include "fileshare/PhoneLink.h"
 #include "fileshare/ProgressPopup.h"
@@ -370,6 +371,14 @@ void FileShareService::handleControlMessage(const QJsonObject &message)
   } else if (type == QStringLiteral("hello")) {
     std::scoped_lock lock(m_stateMutex);
     m_peerName = message.value(QStringLiteral("name")).toString();
+    const QString version = message.value(QStringLiteral("version")).toString().left(40).simplified();
+    LOG_INFO(
+        "file share: the other computer runs MKF %s%s",
+        version.isEmpty() ? "older than 1.35.4" : qPrintable(version),
+        message.value(QStringLiteral("paste")).toBool(true)
+            ? ""
+            : ", but cannot see its paste shortcut (Accessibility permission missing there)"
+    );
   } else if (type == QStringLiteral("offer")) {
     QStringList names;
     for (const auto &name : message.value(QStringLiteral("names")).toArray())
@@ -578,6 +587,8 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
     hello[QStringLiteral("t")] = QStringLiteral("hello");
     hello[QStringLiteral("v")] = 1;
     hello[QStringLiteral("name")] = m_localName;
+    hello[QStringLiteral("version")] = QString::fromLatin1(kVersion);
+    hello[QStringLiteral("paste")] = platform::pasteShortcutWatched();
     sendControl(hello);
     sendControl(offerMessage());
     if (m_mic)
@@ -605,7 +616,8 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
       header[QStringLiteral("ok")] = false;
       header[QStringLiteral("err")] = QStringLiteral("a cópia mudou no outro computador, copie de novo");
       conn->writeLine(toLine(header));
-    } else if (sendStream(
+    } else if (LOG_INFO("file share: the other computer is pasting %d item(s) from here", static_cast<int>(files.size()));
+               sendStream(
                    *conn, files, message.value(QStringLiteral("index")).toInt(),
                    message.value(QStringLiteral("offset")).toInteger()
                )) {
@@ -654,6 +666,8 @@ void FileShareService::clientControlLoop()
     hello[QStringLiteral("t")] = QStringLiteral("hello");
     hello[QStringLiteral("v")] = 1;
     hello[QStringLiteral("name")] = m_localName;
+    hello[QStringLiteral("version")] = QString::fromLatin1(kVersion);
+    hello[QStringLiteral("paste")] = platform::pasteShortcutWatched();
     sendControl(hello);
     m_connected = true;
     sendControl(offerMessage());

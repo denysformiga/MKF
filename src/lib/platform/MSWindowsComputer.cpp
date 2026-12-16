@@ -1349,8 +1349,10 @@ void MSWindowsComputer::onClipboardChange()
   // now notify client that somebody changed the clipboard (unless
   // we're the owner).
   if (!MSWindowsClipboard::isOwnedByDeskflow()) {
-    if (m_ownClipboard) {
-      LOG_DEBUG("clipboard changed: lost ownership");
+    // the server tells about every copy, not only the first one after a clipboard
+    // received from another computer, so each one can be sent right away
+    if (m_ownClipboard || m_isPrimary) {
+      LOG_DEBUG("clipboard changed: %s", m_ownClipboard ? "lost ownership" : "copied here");
       m_ownClipboard = false;
       sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
       sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);

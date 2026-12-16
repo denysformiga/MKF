@@ -160,6 +160,11 @@ bool openClipboard()
 
 } // namespace
 
+bool pasteShortcutWatched()
+{
+  return true;
+}
+
 void init(PasteRequestHandler handler)
 {
   g_handler = std::move(handler);

@@ -121,6 +121,11 @@ void postPasteKeys()
 
 } // namespace
 
+bool pasteShortcutWatched()
+{
+  return g_tap != nullptr && CGEventTapIsEnabled(g_tap);
+}
+
 void init(PasteRequestHandler handler)
 {
   g_handler = std::move(handler);

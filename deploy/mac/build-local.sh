@@ -83,6 +83,8 @@ step "Gerando o .dmg (o macOS pode pedir para o Terminal controlar o Finder: per
 for volume in /Volumes/MKF*; do
   [ -d "$volume" ] && hdiutil detach -force "$volume" >/dev/null 2>&1 || true
 done
+# only the new .dmg stays: an older one left here was the one shown at the end
+rm -f "$SRC"/build/mkf-*.dmg
 packaged=0
 for attempt in 1 2 3 4 5; do
   if cmake --build "$SRC/build" --config Release --target package; then
@@ -100,7 +102,7 @@ if [ "$packaged" != 1 ]; then
   exit 1
 fi
 
-DMG=$(ls "$SRC"/build/mkf-*.dmg | head -n 1)
+DMG=$(ls -t "$SRC"/build/mkf-*.dmg | head -n 1)
 echo
 echo "Pronto: $DMG"
 open -R "$DMG"

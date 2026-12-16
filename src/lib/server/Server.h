@@ -285,6 +285,12 @@ private:
   void startSwitchWait(int32_t x, int32_t y);
 
   // stop delay switch timer
+  // send what was copied on this computer to the other computers without
+  // waiting for the cursor to go there (they have their own keyboard too)
+  void startClipboardPush();
+  void stopClipboardPush();
+  void pushClipboard();
+
   void stopSwitchWait();
 
   // returns true iff the delay switch timer is started
@@ -391,6 +397,9 @@ private:
   BaseClientProxy *m_switchComputer = nullptr;
   double m_switchWaitDelay = 0.0;
   EventQueueTimer *m_switchWaitTimer = nullptr;
+
+  // sends what was copied on this computer to the others soon after the copy
+  EventQueueTimer *m_clipboardPushTimer = nullptr;
 
   // delay for double-tap computer switching
   double m_switchTwoTapDelay = 0.0;

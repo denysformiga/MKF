@@ -168,6 +168,7 @@ Server::~Server()
   m_events->removeHandler(PrimaryComputerFakeInputEnd, m_inputFilter);
   m_events->removeHandler(Timer, this);
   stopSwitch();
+  stopClipboardPush();
 
   try {
     // force immediate disconnection of secondary clients
@@ -1173,13 +1174,10 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   }
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
 
-  // ignore grab if sequence number is old.  always allow primary
-  // computer to grab.
+  // the last copy wins, wherever it was made.  the sequence number only grows
+  // when the cursor enters a computer, so a copy made with a client's own
+  // keyboard has an old one and must not be ignored because of it.
   ClipboardInfo &clipboard = m_clipboards[info->m_id];
-  if (grabber != m_primaryClient && info->m_sequenceNumber < clipboard.m_clipboardSeqNum) {
-    LOG_DEBUG("ignored computer \"%s\" grab of clipboard %d", getName(grabber).c_str(), info->m_id);
-    return;
-  }
 
   // mark computer as owning clipboard
   LOG_DEBUG(
@@ -1210,6 +1208,50 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   if (grabber == m_primaryClient && m_active != m_primaryClient) {
     LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");
     onClipboardChanged(m_primaryClient, info->m_id, clipboard.m_clipboardSeqNum);
+  } else if (grabber == m_primaryClient && info->m_id == kClipboardClipboard) {
+    startClipboardPush();
+  }
+}
+
+void Server::startClipboardPush()
+{
+  // a moment later: apps often put several formats on the clipboard in a row
+  stopClipboardPush();
+  m_clipboardPushTimer = m_events->newOneShotTimer(0.25, nullptr);
+  m_events->addHandler(EventTypes::Timer, m_clipboardPushTimer, [this](const auto &) { pushClipboard(); });
+}
+
+void Server::stopClipboardPush()
+{
+  if (m_clipboardPushTimer != nullptr) {
+    m_events->removeHandler(EventTypes::Timer, m_clipboardPushTimer);
+    m_events->deleteTimer(m_clipboardPushTimer);
+    m_clipboardPushTimer = nullptr;
+  }
+}
+
+void Server::pushClipboard()
+{
+  stopClipboardPush();
+
+  // larger ones (big images) are sent when the cursor goes to the other computer
+  static const size_t kMaxPushSize = 8 * 1024 * 1024;
+
+  // when the cursor went there meanwhile, switchComputer() has already sent it
+  ClipboardInfo &clipboard = m_clipboards[kClipboardClipboard];
+  if (!m_enableClipboard || m_active != m_primaryClient || clipboard.m_clipboardOwner != getName(m_primaryClient))
+    return;
+
+  onClipboardChanged(m_primaryClient, kClipboardClipboard, clipboard.m_clipboardSeqNum);
+  if (clipboard.m_clipboardData.size() > kMaxPushSize) {
+    LOG_INFO("clipboard of %zu KB is sent when the cursor leaves", clipboard.m_clipboardData.size() / 1024);
+    return;
+  }
+  if (clipboard.m_clipboardData == Clipboard().marshall())
+    return; // nothing that can be sent (e.g. copied files, which the file share offers)
+  for (const auto &[name, client] : m_clients) {
+    if (client != m_primaryClient)
+      client->setClipboard(kClipboardClipboard, &clipboard.m_clipboard);
   }
 }
 
