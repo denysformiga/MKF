@@ -42,4 +42,12 @@ inline std::atomic<bool> &isPrimary()
   return primary;
 }
 
+//! macOS: change count of the clipboard when the file sharing service last
+//! wrote to it (what it received), so it is not sent back as a copy made here.
+inline std::atomic<std::int64_t> &receivedClipboardCount()
+{
+  static std::atomic<std::int64_t> count{-1};
+  return count;
+}
+
 } // namespace deskflow::fileshare::hooks

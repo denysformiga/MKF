@@ -36,6 +36,12 @@ public:
 
   bool synchronize();
 
+  //! Whether this process wrote what is on the clipboard (as of the last synchronize())
+  bool isOwnedHere() const
+  {
+    return (m_syncFlags & kPasteboardClientIsOwner) != 0;
+  }
+
 private:
   void clearConverters();
 
@@ -45,6 +51,7 @@ private:
   mutable Time m_time;
   ConverterList m_converters;
   PasteboardRef m_pboard;
+  PasteboardSyncFlags m_syncFlags = 0;
 };
 
 //! Clipboard format converter interface

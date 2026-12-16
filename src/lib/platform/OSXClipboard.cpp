@@ -101,10 +101,10 @@ bool OSXClipboard::synchronize()
   if (m_pboard == nullptr)
     return false;
 
-  PasteboardSyncFlags flags = PasteboardSynchronize(m_pboard);
-  LOG_VERBOSE("flags: %x", flags);
+  m_syncFlags = PasteboardSynchronize(m_pboard);
+  LOG_VERBOSE("flags: %x", m_syncFlags);
 
-  if (flags & kPasteboardModified) {
+  if (m_syncFlags & kPasteboardModified) {
     return true;
   }
   return false;

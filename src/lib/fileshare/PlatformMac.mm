@@ -211,6 +211,7 @@ quint64 writeClipboardFiles(const QStringList &paths)
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
     [pasteboard clearContents];
     [pasteboard writeObjects:urls];
+    hooks::receivedClipboardCount() = [pasteboard changeCount];
     return static_cast<quint64>([pasteboard changeCount]);
   }
 }
@@ -254,6 +255,7 @@ quint64 writeClipboardText(const QString &text)
     NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
     [pasteboard clearContents];
     [pasteboard setString:text.toNSString() forType:NSPasteboardTypeString];
+    hooks::receivedClipboardCount() = [pasteboard changeCount];
     return static_cast<quint64>([pasteboard changeCount]);
   }
 }

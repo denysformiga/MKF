@@ -17,6 +17,7 @@
 #include "base/TMethodJob.h"
 #include "client/Client.h"
 #include "common/ExitCodes.h"
+#include "common/FileShareHooks.h"
 #include "common/Settings.h"
 #include "deskflow/ClientApp.h"
 #include "deskflow/Clipboard.h"
@@ -34,6 +35,7 @@
 #include "platform/OSXScreenSaver.h"
 
 #include <AppKit/NSEvent.h>
+#include <AppKit/NSPasteboard.h>
 #include <AvailabilityMacros.h>
 #include <IOKit/hidsystem/event_status_driver.h>
 #include <dispatch/dispatch.h>
@@ -50,6 +52,18 @@
 __attribute__((used)) __attribute__((section("__CGPreLoginApp,__cgpreloginapp"))) static const char magic_section[] =
     "";
 ////////////////////////////////////////////////////////////
+
+namespace {
+
+//! Goes up every time any app puts something new on the clipboard.
+int64_t pasteboardChangeCount()
+{
+  @autoreleasepool {
+    return static_cast<int64_t>([[NSPasteboard generalPasteboard] changeCount]);
+  }
+}
+
+} // namespace
 
 // This isn't in any Apple SDK that I know of as of yet.
 enum
@@ -691,7 +705,9 @@ void OSXComputer::hideCursor()
 
 void OSXComputer::enable()
 {
-  // watch the clipboard
+  // watch the clipboard (what is copied while disconnected is sent after reconnecting)
+  if (m_pasteboardCount < 0)
+    m_pasteboardCount = pasteboardChangeCount();
   m_clipboardTimer = m_events->newTimer(1.0, nullptr);
   m_events->addHandler(EventTypes::Timer, m_clipboardTimer, [this](const auto &) { checkClipboards(); });
 
@@ -840,6 +856,7 @@ bool OSXComputer::setClipboard(ClipboardID, const IClipboard *src)
   if (src != nullptr) {
     LOG_DEBUG("setting clipboard");
     Clipboard::copy(&m_pasteboard, src);
+    m_pasteboardCount = pasteboardChangeCount();
   }
   return true;
 }
@@ -847,11 +864,25 @@ bool OSXComputer::setClipboard(ClipboardID, const IClipboard *src)
 void OSXComputer::checkClipboards()
 {
   LOG_VERBOSE("checking clipboard");
-  if (m_pasteboard.synchronize()) {
-    LOG_DEBUG("clipboard changed");
-    sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
-    sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);
+  // needed before reading the clipboard, but its "modified" flag is not reliable
+  // here: the file share uses NSPasteboard in this same process, after which the
+  // flag can stay set (the old clipboard was sent again every second, wiping what
+  // was copied on the other computer). The change count tells real changes.
+  m_pasteboard.synchronize();
+  const int64_t count = pasteboardChangeCount();
+  if (count == m_pasteboardCount)
+    return;
+  m_pasteboardCount = count;
+
+  // what MKF itself put there came from another computer or phone: not a copy made here
+  if (m_pasteboard.isOwnedHere() || count == deskflow::fileshare::hooks::receivedClipboardCount()) {
+    LOG_DEBUG("clipboard written by this app, not sending it");
+    return;
   }
+
+  LOG_DEBUG("clipboard changed");
+  sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+  sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);
 }
 
 void OSXComputer::openScreensaver(bool notify)

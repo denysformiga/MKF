@@ -257,6 +257,7 @@ private:
 
   // clipboards
   OSXClipboard m_pasteboard;
+  int64_t m_pasteboardCount = -1; //!< change count of the last clipboard seen
   uint32_t m_sequenceNumber;
 
   // screen saver stuff
