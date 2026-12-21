@@ -42,6 +42,14 @@ public:
   */
   std::string marshall() const;
 
+  //! Whether marshalled \p data only repeats the marshalled \p shared clipboard
+  /*!
+  True for the same content, and for its plain text alone: other apps that
+  sync the clipboard between the same computers (e.g. Parsec) bring back what
+  was just shared, without its formatting. Never true for an empty clipboard.
+  */
+  static bool isEcho(const std::string &shared, const std::string &data);
+
   //@}
 
   // IClipboard overrides

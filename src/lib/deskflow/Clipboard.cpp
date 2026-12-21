@@ -117,3 +117,24 @@ std::string Clipboard::marshall() const
 {
   return IClipboard::marshall(this);
 }
+
+bool Clipboard::isEcho(const std::string &shared, const std::string &data)
+{
+  static const std::string kEmpty = Clipboard().marshall();
+  if (data.empty() || data == kEmpty || shared.empty() || shared == kEmpty)
+    return false;
+  if (data == shared)
+    return true;
+
+  Clipboard before;
+  Clipboard now;
+  before.unmarshall(shared, 0);
+  now.unmarshall(data, 0);
+  before.open(0);
+  now.open(0);
+  const bool onlyText = now.has(Format::Text) && !now.has(Format::HTML) && !now.has(Format::Bitmap);
+  const bool same = onlyText && before.has(Format::Text) && before.get(Format::Text) == now.get(Format::Text);
+  before.close();
+  now.close();
+  return same;
+}

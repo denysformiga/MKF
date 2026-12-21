@@ -230,4 +230,28 @@ void ClipboardTests::equalClipboards()
   clipboard2.close();
 }
 
+void ClipboardTests::echo()
+{
+  const auto make = [](const std::string &text, const std::string &html) {
+    Clipboard clipboard;
+    clipboard.open(0);
+    if (!text.empty())
+      clipboard.add(IClipboard::Format::Text, text);
+    if (!html.empty())
+      clipboard.add(IClipboard::Format::HTML, html);
+    clipboard.close();
+    return clipboard.marshall();
+  };
+  const std::string rich = make(kTestString1, "<b>deskflow rocks</b>");
+  const std::string plain = make(kTestString1, "");
+
+  QVERIFY(Clipboard::isEcho(rich, rich));
+  QVERIFY(Clipboard::isEcho(rich, plain));
+  QVERIFY(!Clipboard::isEcho(plain, rich));
+  QVERIFY(!Clipboard::isEcho(rich, make(kTestString2, "")));
+  QVERIFY(!Clipboard::isEcho(make("", ""), plain));
+  QVERIFY(!Clipboard::isEcho(make("", ""), make("", "")));
+  QVERIFY(!Clipboard::isEcho("", ""));
+}
+
 QTEST_MAIN(ClipboardTests)

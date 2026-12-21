@@ -442,6 +442,10 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
   // stop waiting to switch
   stopSwitch();
 
+  // a copy made here a moment ago goes along
+  if (m_clipboardPushTimer != nullptr)
+    pushClipboard();
+
   // record new position
   m_x = x;
   m_y = y;
@@ -1174,18 +1178,51 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   }
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
 
+#if defined(_WIN32) || defined(__APPLE__)
+  // this computer has a single clipboard: the "selection" of X11 is the same one
+  if (info->m_id != kClipboardClipboard)
+    return;
+#endif
+
+  if (info->m_id == kClipboardClipboard) {
+    if (grabber == m_primaryClient) {
+      m_clipboardPushSeqNum = info->m_sequenceNumber;
+      startClipboardPush();
+      return;
+    }
+    if (grabber != m_active) {
+      // its content follows right away: nothing changes here until it is known
+      m_announcedCopies[grabber] = info->m_sequenceNumber;
+      return;
+    }
+  }
+
   // the last copy wins, wherever it was made.  the sequence number only grows
   // when the cursor enters a computer, so a copy made with a client's own
   // keyboard has an old one and must not be ignored because of it.
-  ClipboardInfo &clipboard = m_clipboards[info->m_id];
+  grabClipboardFor(grabber, info->m_id, info->m_sequenceNumber);
+
+  if (grabber == m_primaryClient && m_active != m_primaryClient) {
+    LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");
+    onClipboardChanged(m_primaryClient, info->m_id, m_clipboards[info->m_id].m_clipboardSeqNum);
+  }
+}
+
+void Server::grabClipboardFor(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum)
+{
+#if defined(_WIN32) || defined(__APPLE__)
+  if (id == kClipboardClipboard)
+    grabClipboardFor(grabber, kClipboardSelection, seqNum);
+#endif
 
   // mark computer as owning clipboard
+  ClipboardInfo &clipboard = m_clipboards[id];
   LOG_DEBUG(
-      "computer \"%s\" grabbed clipboard %d from \"%s\"", getName(grabber).c_str(), info->m_id,
+      "computer \"%s\" grabbed clipboard %d from \"%s\"", getName(grabber).c_str(), id,
       clipboard.m_clipboardOwner.c_str()
   );
   clipboard.m_clipboardOwner = getName(grabber);
-  clipboard.m_clipboardSeqNum = info->m_sequenceNumber;
+  clipboard.m_clipboardSeqNum = seqNum;
 
   // clear the clipboard data (since it's not known at this point)
   if (clipboard.m_clipboard.open(0)) {
@@ -1199,17 +1236,10 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   for (auto index = m_clients.begin(); index != m_clients.end(); ++index) {
     BaseClientProxy *client = index->second;
     if (client == grabber) {
-      client->setClipboardDirty(info->m_id, false);
+      client->setClipboardDirty(id, false);
     } else {
-      client->grabClipboard(info->m_id);
+      client->grabClipboard(id);
     }
-  }
-
-  if (grabber == m_primaryClient && m_active != m_primaryClient) {
-    LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");
-    onClipboardChanged(m_primaryClient, info->m_id, clipboard.m_clipboardSeqNum);
-  } else if (grabber == m_primaryClient && info->m_id == kClipboardClipboard) {
-    startClipboardPush();
   }
 }
 
@@ -1217,7 +1247,7 @@ void Server::startClipboardPush()
 {
   // a moment later: apps often put several formats on the clipboard in a row
   stopClipboardPush();
-  m_clipboardPushTimer = m_events->newOneShotTimer(0.25, nullptr);
+  m_clipboardPushTimer = m_events->newOneShotTimer(0.1, nullptr);
   m_events->addHandler(EventTypes::Timer, m_clipboardPushTimer, [this](const auto &) { pushClipboard(); });
 }
 
@@ -1237,11 +1267,22 @@ void Server::pushClipboard()
   // larger ones (big images) are sent when the cursor goes to the other computer
   static const size_t kMaxPushSize = 8 * 1024 * 1024;
 
-  // when the cursor went there meanwhile, switchComputer() has already sent it
-  ClipboardInfo &clipboard = m_clipboards[kClipboardClipboard];
-  if (!m_enableClipboard || m_active != m_primaryClient || clipboard.m_clipboardOwner != getName(m_primaryClient))
+  if (!m_enableClipboard || m_maximumClipboardSize == 0)
     return;
 
+  // another app may only have brought back what the other computer already has
+  ClipboardInfo &clipboard = m_clipboards[kClipboardClipboard];
+  {
+    Clipboard copied;
+    m_primaryClient->getClipboard(kClipboardClipboard, &copied);
+    if (Clipboard::isEcho(clipboard.m_clipboardData, copied.marshall())) {
+      LOG_DEBUG("ignored a copy with the content that was already shared");
+      return;
+    }
+  }
+
+  grabClipboardFor(m_primaryClient, kClipboardClipboard, m_clipboardPushSeqNum);
+  // also sends it to the active computer
   onClipboardChanged(m_primaryClient, kClipboardClipboard, clipboard.m_clipboardSeqNum);
   if (clipboard.m_clipboardData.size() > kMaxPushSize) {
     LOG_INFO("clipboard of %zu KB is sent when the cursor leaves", clipboard.m_clipboardData.size() / 1024);
@@ -1482,6 +1523,31 @@ void Server::handleLockCursorToComputerEvent(const Event &event)
 void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
 {
   ClipboardInfo &clipboard = m_clipboards[id];
+
+  if (sender != m_primaryClient) {
+#if defined(_WIN32) || defined(__APPLE__)
+    if (id != kClipboardClipboard)
+      return;
+#endif
+    if (const auto announced = m_announcedCopies.find(sender);
+        id == kClipboardClipboard && announced != m_announcedCopies.end()) {
+      const uint32_t announcedSeqNum = announced->second;
+      m_announcedCopies.erase(announced);
+      if (m_clipboardPushTimer != nullptr)
+        pushClipboard(); // a copy made here just before it
+
+      Clipboard copied;
+      sender->getClipboard(id, &copied);
+      if (Clipboard::isEcho(clipboard.m_clipboardData, copied.marshall())) {
+        LOG_DEBUG("ignored computer \"%s\" copy: it was already shared", getName(sender).c_str());
+        return;
+      }
+      grabClipboardFor(m_clients.find(getName(sender))->second, id, announcedSeqNum);
+    } else if (clipboard.m_clipboardOwner != getName(sender)) {
+      LOG_DEBUG("ignored computer \"%s\" update of clipboard %d (not the owner)", getName(sender).c_str(), id);
+      return;
+    }
+  }
 
   // ignore update if sequence number is old
   if (seqNum < clipboard.m_clipboardSeqNum) {
@@ -1977,6 +2043,7 @@ bool Server::removeClient(BaseClientProxy *client)
   m_events->removeHandler(ClipboardChanged, client->getEventTarget());
 
   // remove from list
+  m_announcedCopies.erase(client);
   m_clients.erase(getName(client));
   m_clientSet.erase(i);
 

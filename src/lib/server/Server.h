@@ -291,6 +291,9 @@ private:
   void stopClipboardPush();
   void pushClipboard();
 
+  // make a computer the owner of a clipboard whose content is not known yet
+  void grabClipboardFor(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum);
+
   void stopSwitchWait();
 
   // returns true iff the delay switch timer is started
@@ -400,6 +403,10 @@ private:
 
   // sends what was copied on this computer to the others soon after the copy
   EventQueueTimer *m_clipboardPushTimer = nullptr;
+  uint32_t m_clipboardPushSeqNum = 0;
+
+  // copies announced by computers without the cursor, until their content arrives
+  std::map<const BaseClientProxy *, uint32_t> m_announcedCopies;
 
   // delay for double-tap computer switching
   double m_switchTwoTapDelay = 0.0;

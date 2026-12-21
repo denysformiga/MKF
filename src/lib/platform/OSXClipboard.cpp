@@ -181,6 +181,11 @@ bool OSXClipboard::has(Format format) const
       CFRelease(file);
       return true;
     }
+  } else if (PasteboardFlavorFlags fileFlags = 0;
+             PasteboardGetItemFlavorFlags(m_pboard, item, CFSTR("public.file-url"), &fileFlags) == noErr) {
+    // files copied in Finder are offered by the file share; their text is only the
+    // file name, which apps that sync text would bring back over the copied files
+    return false;
   }
 
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
