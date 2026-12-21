@@ -12,6 +12,7 @@
 #include "platform/OSXClipboardBMPConverter.h"
 #include "platform/OSXClipboardHTMLConverter.h"
 #include "platform/OSXClipboardImageConverter.h"
+#include "platform/OSXClipboardRTFConverter.h"
 #include "platform/OSXClipboardTextConverter.h"
 #include "platform/OSXClipboardUTF16Converter.h"
 #include "platform/OSXClipboardUTF8Converter.h"
@@ -53,6 +54,7 @@ CFURLRef copiedImageFile(PasteboardRef pasteboard, PasteboardItemID item)
 OSXClipboard::OSXClipboard() : m_time(0), m_pboard(nullptr)
 {
   m_converters.push_back(new OSXClipboardHTMLConverter);
+  m_converters.push_back(new OSXClipboardRTFConverter);
   // images: macOS apps copy PNG or TIFF; the first one found is sent, and
   // images from the other computer are offered in all three types
   m_converters.push_back(new OSXClipboardImageConverter(CFSTR("public.png")));
@@ -168,9 +170,24 @@ IClipboard::Time OSXClipboard::getTime() const
   return m_time;
 }
 
-bool OSXClipboard::has(Format format) const
+bool OSXClipboard::isPrivate() const
 {
   if (m_pboard == nullptr)
+    return false;
+  PasteboardItemID item;
+  if (PasteboardGetItemIdentifier(m_pboard, (CFIndex)1, &item) != noErr)
+    return false;
+  for (CFStringRef marker : {CFSTR("org.nspasteboard.ConcealedType"), CFSTR("org.nspasteboard.TransientType")}) {
+    PasteboardFlavorFlags flags = 0;
+    if (PasteboardGetItemFlavorFlags(m_pboard, item, marker, &flags) == noErr)
+      return true;
+  }
+  return false;
+}
+
+bool OSXClipboard::has(Format format) const
+{
+  if (m_pboard == nullptr || isPrivate())
     return false;
 
   PasteboardItemID item;

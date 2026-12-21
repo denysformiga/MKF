@@ -137,6 +137,11 @@ Manifest buildManifest(const QStringList &topLevelPaths)
     while (it.hasNext()) {
       it.next();
       const QFileInfo child = it.fileInfo();
+#if defined(Q_OS_MACOS)
+      // Finder's folder view settings mean nothing on the other computer
+      if (child.fileName() == QStringLiteral(".DS_Store"))
+        continue;
+#endif
       children.append({root.relativeFilePath(child.absoluteFilePath()), child});
     }
     std::sort(children.begin(), children.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
@@ -223,7 +228,10 @@ QString sanitizeComponent(const QString &component)
   static const QStringList reserved = {
       QStringLiteral("CON"),  QStringLiteral("PRN"),  QStringLiteral("AUX"),  QStringLiteral("NUL"),
       QStringLiteral("COM1"), QStringLiteral("COM2"), QStringLiteral("COM3"), QStringLiteral("COM4"),
-      QStringLiteral("LPT1"), QStringLiteral("LPT2"), QStringLiteral("LPT3"), QStringLiteral("LPT4")
+      QStringLiteral("COM5"), QStringLiteral("COM6"), QStringLiteral("COM7"), QStringLiteral("COM8"),
+      QStringLiteral("COM9"), QStringLiteral("LPT1"), QStringLiteral("LPT2"), QStringLiteral("LPT3"),
+      QStringLiteral("LPT4"), QStringLiteral("LPT5"), QStringLiteral("LPT6"), QStringLiteral("LPT7"),
+      QStringLiteral("LPT8"), QStringLiteral("LPT9"), QStringLiteral("CONIN$"), QStringLiteral("CONOUT$")
   };
   if (reserved.contains(result.section(QLatin1Char('.'), 0, 0).toUpper()))
     result.prepend(QLatin1Char('_'));

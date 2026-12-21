@@ -160,6 +160,20 @@ bool openClipboard()
 
 } // namespace
 
+int secondsSinceInput()
+{
+  LASTINPUTINFO info = {sizeof(info), 0};
+  if (!GetLastInputInfo(&info))
+    return -1;
+  return static_cast<int>((GetTickCount() - info.dwTime) / 1000);
+}
+
+void declareUserActivity()
+{
+  // the other computer only says so while someone uses it: keep the display on a moment
+  SetThreadExecutionState(ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+}
+
 bool pasteShortcutWatched()
 {
   return true;

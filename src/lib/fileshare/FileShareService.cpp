@@ -11,6 +11,7 @@
 #include "common/FileShareHooks.h"
 #include "common/Settings.h"
 #include "common/VersionInfo.h"
+#include "fileshare/CursorTrail.h"
 #include "fileshare/MicShare.h"
 #include "fileshare/PhoneLink.h"
 #include "fileshare/ProgressPopup.h"
@@ -125,6 +126,12 @@ void FileShareService::start()
   }
 
   m_popup = new ProgressPopup();
+  {
+    auto *trail = new CursorTrail();
+    if (qEnvironmentVariableIsSet("MKF_TEST_TRAIL"))
+      QTimer::singleShot(qEnvironmentVariableIntValue("MKF_TEST_TRAIL"), trail, &CursorTrail::trigger);
+    m_cursorTrail = trail;
+  }
   connect(m_popup, &ProgressPopup::cancelRequested, this, [this] {
     if (!m_job)
       return;
@@ -145,6 +152,10 @@ void FileShareService::start()
   connect(m_pingTimer, &QTimer::timeout, this, [this] {
     QJsonObject ping;
     ping[QStringLiteral("t")] = QStringLiteral("ping");
+    // someone works here: the other computer keeps its display awake meanwhile
+    // (its screen does not lock or turn off while it is only being looked at)
+    if (const int idle = platform::secondsSinceInput(); idle >= 0 && idle < 60)
+      ping[QStringLiteral("active")] = true;
     sendControl(ping);
   });
   m_pingTimer->start(15000);
@@ -240,6 +251,8 @@ void FileShareService::stop()
   for (int i = 0; i < 100 && m_activeThreads > 0; ++i)
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
 
+  delete m_cursorTrail;
+  m_cursorTrail = nullptr;
   delete m_popup;
   m_popup = nullptr;
 }
@@ -698,7 +711,10 @@ void FileShareService::controlReadLoop(const std::shared_ptr<Conn> &conn)
     if (type == QStringLiteral("pull")) {
       if (m_role == Role::Client)
         spawn([this, message] { clientPushStream(message); });
-    } else if (type != QStringLiteral("ping")) {
+    } else if (type == QStringLiteral("ping")) {
+      if (message.value(QStringLiteral("active")).toBool())
+        platform::declareUserActivity();
+    } else {
       QMetaObject::invokeMethod(this, [this, message] { handleControlMessage(message); }, Qt::QueuedConnection);
     }
   }

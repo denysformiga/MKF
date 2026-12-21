@@ -12,6 +12,7 @@
 #include "platform/MSWindowsClipboardBitmapConverter.h"
 #include "platform/MSWindowsClipboardFacade.h"
 #include "platform/MSWindowsClipboardHTMLConverter.h"
+#include "platform/MSWindowsClipboardRTFConverter.h"
 #include "platform/MSWindowsClipboardUTF16Converter.h"
 
 //
@@ -30,6 +31,7 @@ MSWindowsClipboard::MSWindowsClipboard(HWND window)
   m_converters.push_back(new MSWindowsClipboardUTF16Converter);
   m_converters.push_back(new MSWindowsClipboardBitmapConverter);
   m_converters.push_back(new MSWindowsClipboardHTMLConverter);
+  m_converters.push_back(new MSWindowsClipboardRTFConverter);
 }
 
 MSWindowsClipboard::~MSWindowsClipboard()
@@ -152,8 +154,31 @@ IClipboard::Time MSWindowsClipboard::getTime() const
   return m_time;
 }
 
+bool MSWindowsClipboard::isPrivate()
+{
+  static const UINT exclude = RegisterClipboardFormat(TEXT("ExcludeClipboardContentFromMonitorProcessing"));
+  static const UINT history = RegisterClipboardFormat(TEXT("CanIncludeInClipboardHistory"));
+  if (IsClipboardFormatAvailable(exclude))
+    return true;
+  // CanIncludeInClipboardHistory = 0: kept out of the clipboard history
+  // (CanUploadToCloudClipboard = 0 alone only keeps it off Microsoft's cloud)
+  if (!IsClipboardFormatAvailable(history))
+    return false;
+  HANDLE data = GetClipboardData(history);
+  if (data == nullptr || GlobalSize(data) < sizeof(DWORD))
+    return false;
+  bool hidden = false;
+  if (const auto *value = static_cast<const DWORD *>(GlobalLock(data)); value != nullptr) {
+    hidden = *value == 0;
+    GlobalUnlock(data);
+  }
+  return hidden;
+}
+
 bool MSWindowsClipboard::has(Format format) const
 {
+  if (isPrivate())
+    return false;
   for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
     IMSWindowsClipboardConverter *converter = *index;
     if (converter->getFormat() == format) {

@@ -132,7 +132,7 @@ bool Clipboard::isEcho(const std::string &shared, const std::string &data)
   now.unmarshall(data, 0);
   before.open(0);
   now.open(0);
-  const bool onlyText = now.has(Format::Text) && !now.has(Format::HTML) && !now.has(Format::Bitmap);
+  const bool onlyText = now.has(Format::Text) && !now.has(Format::HTML) && !now.has(Format::Bitmap) && !now.has(Format::RTF);
   const bool same = onlyText && before.has(Format::Text) && before.get(Format::Text) == now.get(Format::Text);
   before.close();
   now.close();

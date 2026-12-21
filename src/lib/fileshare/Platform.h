@@ -27,6 +27,13 @@ using PasteRequestHandler = std::function<bool(const PasteTarget &target)>;
 //! shortcut interceptor. Must be called from the main thread.
 void init(PasteRequestHandler handler);
 
+//! Seconds since the last keyboard or mouse input on this computer, -1 if unknown.
+int secondsSinceInput();
+
+//! Tells the system the user is active (macOS: wakes the display and keeps it
+//! and the screen lock from turning on because of idleness).
+void declareUserActivity();
+
 //! Whether the paste shortcut can be seen (macOS: needs the Accessibility permission).
 bool pasteShortcutWatched();
 void shutdown();

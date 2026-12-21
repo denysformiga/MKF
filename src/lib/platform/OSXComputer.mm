@@ -880,6 +880,11 @@ void OSXComputer::checkClipboards()
     return;
   }
 
+  if (m_pasteboard.isPrivate()) {
+    LOG_INFO("a private copy (password manager) is not shared");
+    return;
+  }
+
   LOG_DEBUG("clipboard changed");
   sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
   sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);

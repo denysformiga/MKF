@@ -36,6 +36,10 @@ public:
 
   bool synchronize();
 
+  //! Whether the copied content is marked private (nspasteboard.org markers
+  //! of password managers): it is never shared.
+  bool isPrivate() const;
+
   //! Whether this process wrote what is on the clipboard (as of the last synchronize())
   bool isOwnedHere() const
   {

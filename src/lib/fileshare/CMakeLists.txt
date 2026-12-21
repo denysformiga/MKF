@@ -14,6 +14,8 @@ add_library(fileshare STATIC
   Audio.h
   Conn.cpp
   Conn.h
+  CursorTrail.cpp
+  CursorTrail.h
   FileShareService.cpp
   FileShareService.h
   MicShare.cpp
@@ -23,6 +25,7 @@ add_library(fileshare STATIC
   Platform.h
   ProgressPopup.cpp
   ProgressPopup.h
+  ShakeDetector.h
   Transfer.cpp
   Transfer.h
 )
@@ -40,7 +43,8 @@ elseif(APPLE)
   target_link_libraries(fileshare PRIVATE ${FILESHARE_AVFOUNDATION} ${FILESHARE_COREAUDIO} ${FILESHARE_COREMEDIA})
   find_library(FILESHARE_COCOA Cocoa)
   find_library(FILESHARE_APPSERVICES ApplicationServices)
-  target_link_libraries(fileshare PRIVATE ${FILESHARE_COCOA} ${FILESHARE_APPSERVICES})
+  find_library(FILESHARE_IOKIT IOKit)
+  target_link_libraries(fileshare PRIVATE ${FILESHARE_COCOA} ${FILESHARE_APPSERVICES} ${FILESHARE_IOKIT})
 else()
   target_sources(fileshare PRIVATE PlatformStub.cpp AudioStub.cpp)
 endif()

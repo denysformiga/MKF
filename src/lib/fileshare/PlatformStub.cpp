@@ -16,6 +16,15 @@
 
 namespace deskflow::fileshare::platform {
 
+int secondsSinceInput()
+{
+  return -1;
+}
+
+void declareUserActivity()
+{
+}
+
 bool pasteShortcutWatched()
 {
   return true;

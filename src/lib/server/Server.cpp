@@ -169,6 +169,7 @@ Server::~Server()
   m_events->removeHandler(Timer, this);
   stopSwitch();
   stopClipboardPush();
+  stopEscapeTimer();
 
   try {
     // force immediate disconnection of secondary clients
@@ -1251,6 +1252,15 @@ void Server::startClipboardPush()
   m_events->addHandler(EventTypes::Timer, m_clipboardPushTimer, [this](const auto &) { pushClipboard(); });
 }
 
+void Server::stopEscapeTimer()
+{
+  if (m_escapeTimer != nullptr) {
+    m_events->removeHandler(EventTypes::Timer, m_escapeTimer);
+    m_events->deleteTimer(m_escapeTimer);
+    m_escapeTimer = nullptr;
+  }
+}
+
 void Server::stopClipboardPush()
 {
   if (m_clipboardPushTimer != nullptr) {
@@ -1275,7 +1285,13 @@ void Server::pushClipboard()
   {
     Clipboard copied;
     m_primaryClient->getClipboard(kClipboardClipboard, &copied);
-    if (Clipboard::isEcho(clipboard.m_clipboardData, copied.marshall())) {
+    const std::string data = copied.marshall();
+    if (data == Clipboard().marshall()) {
+      // files (offered by the file share) or a private copy: the others keep theirs
+      LOG_DEBUG("nothing to share in the new copy");
+      return;
+    }
+    if (Clipboard::isEcho(clipboard.m_clipboardData, data)) {
       LOG_DEBUG("ignored a copy with the content that was already shared");
       return;
     }
@@ -1645,6 +1661,18 @@ void Server::onKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const s
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
 
+  if (id == kKeyEscape && m_escapeTimer == nullptr) {
+    m_escapeTimer = m_events->newOneShotTimer(5.0, nullptr);
+    m_events->addHandler(EventTypes::Timer, m_escapeTimer, [this](const auto &) {
+      stopEscapeTimer();
+      if (m_active == m_primaryClient)
+        return;
+      LOG_INFO("Esc held for 5 seconds: the cursor comes back to this computer");
+      m_lockedToComputer = false;
+      jumpToComputer(m_primaryClient);
+    });
+  }
+
   // relay
   if (!m_keyboardBroadcasting && IKeyState::KeyInfo::isDefault(computers)) {
     m_active->keyDown(id, mask, button, lang);
@@ -1667,6 +1695,9 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
 {
   LOG_VERBOSE("onKeyUp id=%d mask=0x%04x button=0x%04x", id, mask, button);
   assert(m_active != nullptr);
+
+  if (id == kKeyEscape)
+    stopEscapeTimer();
 
   // relay
   if (!m_keyboardBroadcasting && IKeyState::KeyInfo::isDefault(computers)) {

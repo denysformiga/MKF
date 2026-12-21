@@ -17,6 +17,7 @@
 #include <memory>
 
 #import <AppKit/AppKit.h>
+#import <IOKit/pwr_mgt/IOPMLib.h>
 #import <ApplicationServices/ApplicationServices.h>
 
 namespace deskflow::fileshare::platform {
@@ -120,6 +121,19 @@ void postPasteKeys()
 }
 
 } // namespace
+
+int secondsSinceInput()
+{
+  // not reported from the Mac: injected input and declared activity would keep
+  // both computers awake for each other
+  return -1;
+}
+
+void declareUserActivity()
+{
+  static IOPMAssertionID assertion = kIOPMNullAssertionID;
+  IOPMAssertionDeclareUserActivity(CFSTR("MKF: in use on the other computer"), kIOPMUserActiveLocal, &assertion);
+}
 
 bool pasteShortcutWatched()
 {

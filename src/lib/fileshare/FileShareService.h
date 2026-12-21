@@ -132,6 +132,7 @@ private:
   std::shared_ptr<ReceiveJob> m_readyJob;
   platform::PasteTarget m_readyTarget;
   ProgressPopup *m_popup = nullptr;
+  QWidget *m_cursorTrail = nullptr;
   PhoneLink *m_phoneLink = nullptr;
   std::unique_ptr<MicShare> m_mic;
 };

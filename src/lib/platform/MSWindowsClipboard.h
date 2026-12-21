@@ -45,6 +45,10 @@ public:
   //! Test if clipboard is owned by deskflow
   static bool isOwnedByDeskflow();
 
+  //! Whether the copied content is marked private (password managers): it is
+  //! never shared. Reading the markers needs the clipboard open.
+  static bool isPrivate();
+
   // IClipboard overrides
   bool empty() override;
   void add(Format, const std::string &data) override;

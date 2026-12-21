@@ -403,6 +403,10 @@ private:
 
   // sends what was copied on this computer to the others soon after the copy
   EventQueueTimer *m_clipboardPushTimer = nullptr;
+
+  // holding Esc for 5 s brings the cursor back here (when the other computer stops responding)
+  EventQueueTimer *m_escapeTimer = nullptr;
+  void stopEscapeTimer();
   uint32_t m_clipboardPushSeqNum = 0;
 
   // copies announced by computers without the cursor, until their content arrives
