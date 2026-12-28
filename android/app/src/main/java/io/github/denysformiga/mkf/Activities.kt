@@ -315,8 +315,13 @@ private fun MainScreen() {
             Button(enabled = relay.configured, onClick = {
                 relayResult = "Testando…"
                 scope.launch(Dispatchers.IO) {
-                    val name = Power.relayHello(relay)
-                    scope.launch { relayResult = if (name != null) "Ponte OK ($name)" else "A ponte não respondeu" }
+                    val result = try {
+                        Power.relayHello(relay)?.let { "Ponte OK ($it)" }
+                            ?: "A ponte não respondeu. O Tailscale está ligado no celular?"
+                    } catch (e: Power.RelayRefusedException) {
+                        "A ponte recusou: ${e.message}"
+                    }
+                    scope.launch { relayResult = result }
                 }
             }) { Text("Testar ponte") }
             Text(relayResult, Modifier.padding(start = 12.dp))
@@ -511,7 +516,8 @@ private fun MainScreen() {
                     Text(Status.wakeText)
                     if (Status.wakeNeedsPlug) {
                         Text(
-                            "A ponte (o servidor da sua casa) está desligada. Ligue a tomada dele" +
+                            "A ponte (o servidor da sua casa) não responde. Confira se o Tailscale está ligado no celular. " +
+                                "Se o servidor estiver desligado, ligue a tomada dele" +
                                 (plugApp?.let { " no ${it.second}" } ?: "") +
                                 ": o MKF espera o servidor iniciar e acorda o computador sozinho, mesmo com o app fechado.",
                             style = MaterialTheme.typography.bodySmall,

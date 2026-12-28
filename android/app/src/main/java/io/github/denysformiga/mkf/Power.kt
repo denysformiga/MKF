@@ -14,9 +14,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.HttpsURLConnection
+import kotlin.concurrent.thread
 
 /**
  * Waking computers: Wake-on-LAN on the home network, through the relay at
@@ -62,14 +64,22 @@ object Power {
             socket.getOutputStream().write((request.put("token", relay.token).toString() + "\n").toByteArray())
             val reply = socket.getInputStream().bufferedReader().readLine() ?: throw IOException("a ponte não respondeu")
             val json = JSONObject(reply)
-            if (!json.optBoolean("ok")) throw IOException(json.optString("err", "a ponte recusou o pedido"))
+            if (!json.optBoolean("ok")) throw RelayRefusedException(json.optString("err", "a ponte recusou o pedido"))
             return json
         }
     }
 
-    /** The relay's name when it answers, else null. */
-    fun relayHello(relay: Relay): String? =
-        runCatching { relayRequest(relay, JSONObject().put("t", "hello"), 3000).optString("name") }.getOrNull()
+    /** The relay is on, but does not accept the request (e.g. wrong code). */
+    class RelayRefusedException(message: String) : IOException(message)
+
+    /** The relay's name when it answers, null when it does not. Throws [RelayRefusedException]. */
+    fun relayHello(relay: Relay): String? = try {
+        relayRequest(relay, JSONObject().put("t", "hello"), 3000).optString("name")
+    } catch (e: RelayRefusedException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
 
     fun relayWake(relay: Relay, mac: String) {
         relayRequest(relay, JSONObject().put("t", "wake").put("mac", mac))
@@ -87,10 +97,31 @@ object Power {
         return parts.size == 4 && parts[0] == 100 && parts[1] in 64..127
     }
 
-    /** Whether MKF answers on the computer, at home or over Tailscale. */
-    fun isReachable(computer: Computer, timeoutMs: Int = 1500): Boolean = computer.hosts.any { host ->
-        runCatching { Socket().use { it.connect(InetSocketAddress(host, computer.port), timeoutMs) } }.isSuccess
+    /**
+     * Whether MKF answers on the computer, at home or over Tailscale. All its
+     * addresses are tried at once: a computer that is off answers on none.
+     */
+    fun isReachable(computer: Computer, timeoutMs: Int = 1500): Boolean {
+        val hosts = computer.hosts.filter { !it.startsWith("169.254.") }
+        val up = AtomicBoolean(false)
+        hosts.map { host ->
+            thread {
+                if (runCatching { Socket().use { it.connect(InetSocketAddress(host, computer.port), timeoutMs) } }.isSuccess) {
+                    up.set(true)
+                }
+            }
+        }.forEach { it.join() }
+        return up.get()
     }
+
+    /** Why a computer that got the packet may still not have started. */
+    fun wakeAdvice(computer: Computer): String =
+        if (computer.isMac) {
+            "Macs dormindo no Wi-Fi nem sempre acordam pela rede, e desligados nunca acordam."
+        } else {
+            "O pedido foi enviado, mas ele não ligou. O Windows não deixa a placa de rede pronta para acordar quando " +
+                "é desligado em Iniciar → Desligar. Para ligar pelo celular, use Hibernar ou Dormir em vez de Desligar."
+        }
 
     // ---------------------------------------------------------- Tuya plug
 
@@ -163,6 +194,12 @@ object Power {
      * computer answers.
      */
     fun wake(context: Context, computer: Computer, needPlug: () -> Unit = {}, progress: (String) -> Unit): Boolean {
+        // the packet goes first: it does no harm to a computer that is on, and
+        // finding out that one is off takes seconds
+        val relay = Store.relay(context)
+        val plug = Store.plug(context)
+        progress("Acordando ${computer.name}…")
+        if (computer.mac.isNotBlank()) sendLocal(computer.mac)
         if (isReachable(computer)) {
             progress("${computer.name} já está ligado")
             return true
@@ -171,14 +208,14 @@ object Power {
             progress("Falta o endereço MAC de ${computer.name}")
             return false
         }
-        val relay = Store.relay(context)
-        val plug = Store.plug(context)
-
-        progress("Acordando ${computer.name}…")
-        sendLocal(computer.mac)
 
         if (relay.configured) {
-            var relayName = relayHello(relay)
+            var relayName = try {
+                relayHello(relay)
+            } catch (e: RelayRefusedException) {
+                progress("A ponte recusou o pedido: ${e.message}. Confira o código da ponte nas configurações do MKF.")
+                return false
+            }
             if (relayName == null && plug.configured) {
                 progress("Ligando a tomada do servidor…")
                 try {
@@ -213,7 +250,7 @@ object Power {
                     relayName = relayHello(relay)
                 }
                 if (relayName == null) {
-                    progress("A ponte não ligou em 8 minutos. Confira a tomada e se o servidor liga sozinho quando recebe energia.")
+                    progress("A ponte não respondeu em 8 minutos. Confira se o Tailscale está ligado no celular, a tomada do servidor e se ele liga sozinho quando recebe energia.")
                     return false
                 }
             }
@@ -241,7 +278,7 @@ object Power {
             }
             Thread.sleep(5000)
         }
-        progress("${computer.name} não respondeu. Confira se o Wake-on-LAN está ativo nele.")
+        progress(wakeAdvice(computer))
         return false
     }
 

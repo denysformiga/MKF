@@ -806,6 +806,7 @@ class MkfService : Service() {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true)
                 .apply { if (action != null) setContentIntent(action) }
                 .build(),

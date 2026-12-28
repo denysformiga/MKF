@@ -209,9 +209,14 @@ próprio site.
 - O Wake-on-LAN precisa estar ativo na BIOS e na placa de rede (Gerenciador de
   Dispositivos → placa de rede → Gerenciamento de Energia e "Wake on Magic
   Packet"). Se outro app já acorda o seu PC, isso já está certo.
-- Para ligar o PC **desligado** (e não só dormindo), desative a
-  "Inicialização rápida" do Windows (Opções de Energia → Escolher a função dos
-  botões de energia).
+- Para poder ligar pelo celular, use **Hibernar** ou **Dormir** em vez de
+  **Desligar**. Ao desligar, o Windows não deixa a placa de rede pronta para
+  acordar, com ou sem a "Inicialização rápida" ([explicação da
+  Microsoft](https://learn.microsoft.com/troubleshoot/windows-client/setup-upgrade-and-drivers/wake-on-lan-feature)).
+- Algumas placas-mãe acordam mesmo desligadas, por conta própria. Costuma ser
+  preciso desativar a "Inicialização rápida" (Opções de Energia → Escolher a
+  função dos botões de energia) e, na BIOS, desativar "ErP Ready" e ativar
+  "Power On By PCI-E" (nomes da ASUS).
 
 ## Instalação
 
