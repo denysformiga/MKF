@@ -31,6 +31,11 @@ void init(PasteRequestHandler handler);
 //! given its IPv4 address. Empty if unknown, and elsewhere than on Windows.
 QString macAddressOf(const QString &address);
 
+//! macOS: keeps the computer awake with the lid closed while it is on its
+//! charger. Needs the administrator password once, asked in a window there.
+//! No effect on other systems.
+void setLidAwake(bool wanted);
+
 //! Seconds since the last keyboard or mouse input on this computer, -1 if unknown.
 int secondsSinceInput();
 

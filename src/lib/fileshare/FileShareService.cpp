@@ -7,6 +7,7 @@
 #include "fileshare/FileShareService.h"
 
 #include "base/Log.h"
+#include "fileshare/AwayNotice.h"
 #include "common/Constants.h"
 #include "common/FileShareHooks.h"
 #include "common/Settings.h"
@@ -177,6 +178,22 @@ void FileShareService::start()
   cleanupStaging(0);
   platform::init([this](const platform::PasteTarget &target) { return onPasteShortcut(target); });
 
+  platform::watchPower([this](const QString &state) { onPower(state); });
+  if (m_role == Role::Server && Settings::value(Settings::Mkf::MacAwayNotice).toBool()) {
+    m_away = new AwayNotice(
+        Settings::settingsPath(), [this] { return m_connected.load(); },
+        [this] {
+          m_popup->showMessage(
+              QStringLiteral("O MacBook não conectou"),
+              QStringLiteral("Ele responde na rede, mas o MKF dele não. Se reiniciou, pode estar esperando a senha "
+                             "do FileVault: digite nele."),
+              60000
+          );
+        },
+        this
+    );
+  }
+
   // the MKF Android app: needs TLS, which is how phones are paired
   if (!Settings::value(Settings::Mkf::Phones).toBool()) {
     platform::removeSendTo();
@@ -238,6 +255,17 @@ void FileShareService::stop()
 {
   if (m_stopping.exchange(true))
     return;
+
+  if (m_role == Role::Client) {
+    platform::setLidAwake(false);
+    QJsonObject bye;
+    bye[QStringLiteral("t")] = QStringLiteral("bye");
+    bye[QStringLiteral("why")] =
+        platform::systemShuttingDown() ? QStringLiteral("shutdown") : QStringLiteral("quit");
+    sendControl(bye);
+  } else if (platform::systemShuttingDown()) {
+    onPower(QStringLiteral("shutdown"));
+  }
 
   platform::shutdown();
   if (m_phoneLink)
@@ -389,13 +417,48 @@ void FileShareService::pollClipboard()
   sendControl(offerMessage());
 }
 
+void FileShareService::onPower(const QString &state)
+{
+  if (state == QStringLiteral("resume"))
+    return;
+  if (m_phoneLink && !m_stopping)
+    m_phoneLink->announcePower(state);
+
+  QJsonObject message;
+  if (m_role == Role::Client) {
+    message[QStringLiteral("t")] = QStringLiteral("bye");
+    message[QStringLiteral("why")] = state;
+    sendControl(message);
+  } else if (m_connected && Settings::value(Settings::Mkf::MacSleepWithPc).toBool()) {
+    // the Mac sleeps along with this computer
+    message[QStringLiteral("t")] = QStringLiteral("power");
+    message[QStringLiteral("state")] = state;
+    sendControl(message);
+    if (m_away != nullptr)
+      m_away->expectAway();
+    LOG_INFO("file share: told the other computer to sleep (%s here)", qPrintable(state));
+  }
+}
+
 void FileShareService::handleControlMessage(const QJsonObject &message)
 {
   const QString type = message.value(QStringLiteral("t")).toString();
   if (type == QStringLiteral("mic")) {
     if (m_mic)
       m_mic->handleControl(message);
+  } else if (type == QStringLiteral("power")) {
+    if (m_role == Role::Client) {
+      LOG_INFO("file share: the main computer goes to sleep, sleeping too");
+      platform::setLidAwake(false);
+      platform::requestPower(QStringLiteral("sleep"));
+    }
+  } else if (type == QStringLiteral("bye")) {
+    // after a restart it should come back by itself, anything else is on purpose
+    if (m_away != nullptr && message.value(QStringLiteral("why")).toString() != QStringLiteral("shutdown"))
+      m_away->expectAway();
   } else if (type == QStringLiteral("hello")) {
+    if (m_role == Role::Client)
+      platform::setLidAwake(message.value(QStringLiteral("lidAwake")).toBool());
     // the main computer's choice for the cursor trail applies here too
     if (m_role == Role::Client && message.contains(QStringLiteral("trail"))) {
       if (auto *trail = qobject_cast<CursorTrail *>(m_cursorTrail)) {
@@ -624,9 +687,13 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
       QFile file(Settings::settingsPath() + QStringLiteral("/peer-mac"));
       if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         const QString name = message.value(QStringLiteral("name")).toString().left(80).simplified();
-        file.write(QStringList{mac, conn->peerAddress(), name}.join(QLatin1Char('\n')).toUtf8());
+        QStringList peer{mac, conn->peerAddress(), name};
+        if (message.value(QStringLiteral("bye")).toBool())
+          peer << QStringLiteral("bye");
+        file.write(peer.join(QLatin1Char('\n')).toUtf8());
       }
     }
+    QFile::remove(Settings::settingsPath() + QStringLiteral("/peer-away"));
 
     QJsonObject hello;
     hello[QStringLiteral("t")] = QStringLiteral("hello");
@@ -636,6 +703,7 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
     hello[QStringLiteral("paste")] = platform::pasteShortcutWatched();
     hello[QStringLiteral("trail")] = Settings::value(Settings::Mkf::CursorTrail).toBool();
     hello[QStringLiteral("trailColor")] = Settings::value(Settings::Mkf::CursorTrailColor).toString();
+    hello[QStringLiteral("lidAwake")] = Settings::value(Settings::Mkf::MacLidAwake).toBool();
     sendControl(hello);
     sendControl(offerMessage());
     if (m_mic)
@@ -715,6 +783,7 @@ void FileShareService::clientControlLoop()
     hello[QStringLiteral("name")] = m_localName;
     hello[QStringLiteral("version")] = QString::fromLatin1(kVersion);
     hello[QStringLiteral("paste")] = platform::pasteShortcutWatched();
+    hello[QStringLiteral("bye")] = true; // says when it goes to sleep
     sendControl(hello);
     m_connected = true;
     sendControl(offerMessage());

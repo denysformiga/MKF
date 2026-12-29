@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "common/Constants.h"
 #include <QMainWindow>
 #include <QProcess>
 #include <QRegularExpression>
@@ -132,6 +133,8 @@ private:
   void showConfigureServer(const QString &message);
   void showConfigureClient();
   void restoreWindow();
+  //! MKF: with the log hidden the window has a fixed size: never less than its content needs
+  void fitCollapsedWindow();
   void setupControls();
   void showFirstConnectedMessage();
   void updateStatus();
@@ -164,7 +167,7 @@ private:
 
   void serverClientsChanged(const QStringList &clients);
 
-  inline static const auto m_guiSocketName = QStringLiteral("deskflow-gui");
+  inline static const auto m_guiSocketName = QStringLiteral("%1-gui").arg(kAppId); // MKF: what a second start connects to
   inline static const auto m_nameRegEx = QRegularExpression(QStringLiteral("^[\\w\\-_\\.]{0,255}$"));
 
   VersionChecker m_versionChecker;

@@ -165,6 +165,8 @@ MainWindow::MainWindow()
     if (peer.size() < 2)
       return;
     const bool sent = mkf::wake::send(peer.at(0), peer.at(1));
+    // it was woken on purpose: warn if its MKF then does not connect
+    QFile::remove(Settings::settingsPath() + QStringLiteral("/peer-away"));
     m_trayIcon->showMessage(
         QStringLiteral("MKF"),
         sent ? QStringLiteral("Pedido para acordar enviado. Ele precisa estar dormindo, na mesma rede e de preferência na tomada.")
@@ -240,8 +242,16 @@ void MainWindow::restoreWindow()
     move(screenGeometry.center() - rect().center());
   }
 
-  if (!Settings::value(Settings::Gui::LogExpanded).toBool())
-    setFixedSize(size());
+  fitCollapsedWindow();
+}
+
+void MainWindow::fitCollapsedWindow()
+{
+  if (Settings::value(Settings::Gui::LogExpanded).toBool())
+    return;
+  // on macOS the widgets are taller than the designed height, which squashed them
+  ensurePolished();
+  setFixedSize(size().expandedTo(sizeHint()));
 }
 
 void MainWindow::setupControls()
@@ -579,6 +589,8 @@ void MainWindow::updateModeControls()
   ui->serverOptions->setVisible(isServer);
   ui->clientOptions->setVisible(isClient);
   ui->lblNoMode->setVisible(!isServer && !isClient);
+  if (isVisible())
+    fitCollapsedWindow();
   toggleCanRunCore(canRunCore());
 
   ui->lblIpAddresses->setVisible(

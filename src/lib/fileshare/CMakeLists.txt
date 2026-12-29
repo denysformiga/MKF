@@ -12,6 +12,8 @@ find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
 
 add_library(fileshare STATIC
   Audio.h
+  AwayNotice.cpp
+  AwayNotice.h
   Conn.cpp
   Conn.h
   CursorTrail.cpp

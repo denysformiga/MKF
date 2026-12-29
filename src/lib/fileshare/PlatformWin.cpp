@@ -766,6 +766,10 @@ bool systemShuttingDown()
   return GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
 }
 
+void setLidAwake(bool)
+{
+}
+
 void removeSendTo()
 {
   const QString sendTo = userKnownFolder(FOLDERID_SendTo);

@@ -200,11 +200,6 @@ void PhoneLink::announcePower(const QString &state)
 
 void PhoneLink::start(bool ownListener)
 {
-  platform::watchPower([this](const QString &state) {
-    if (state != QStringLiteral("resume"))
-      announcePower(state);
-  });
-
   m_discovery = new QUdpSocket(this);
   if (m_discovery->bind(QHostAddress::AnyIPv4, static_cast<quint16>(m_port + 1), QUdpSocket::ShareAddress)) {
     connect(m_discovery, &QUdpSocket::readyRead, this, &PhoneLink::answerDiscovery);

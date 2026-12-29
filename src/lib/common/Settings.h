@@ -113,6 +113,9 @@ public:
     inline static const auto EscapeReturns = QStringLiteral("mkf/escapeReturns");
     inline static const auto CursorTrail = QStringLiteral("mkf/cursorTrail");
     inline static const auto CursorTrailColor = QStringLiteral("mkf/cursorTrailColor");
+    inline static const auto MacSleepWithPc = QStringLiteral("mkf/macSleepWithPc");
+    inline static const auto MacLidAwake = QStringLiteral("mkf/macLidAwake");
+    inline static const auto MacAwayNotice = QStringLiteral("mkf/macAwayNotice");
   };
   //! the blue of the MKF icon
   inline static const auto kMkfBlue = QStringLiteral("#2e7cdd");
@@ -366,6 +369,9 @@ private:
     , Mkf::EscapeReturns
     , Mkf::CursorTrail
     , Mkf::CursorTrailColor
+    , Mkf::MacSleepWithPc
+    , Mkf::MacLidAwake
+    , Mkf::MacAwayNotice
     , Server::SwitchDelay
     , Server::SwitchDoubleTap
     , Server::Win32KeepForeground
@@ -380,6 +386,7 @@ private:
     , Gui::ShowVersionInTitle
     , Gui::IgnoreMissingKeyboardLayouts
     , Core::PreventSleep
+    , Mkf::MacLidAwake
     , Core::EnableEnterCommand
     , Core::EnableExitCommand
     , Client::DynamicConnectionRetry
@@ -411,6 +418,8 @@ private:
     , Mkf::KeepAwake
     , Mkf::EscapeReturns
     , Mkf::CursorTrail
+    , Mkf::MacSleepWithPc
+    , Mkf::MacAwayNotice
     , Gui::CloseToTray
     , Gui::CloseReminder
     , Gui::LogExpanded

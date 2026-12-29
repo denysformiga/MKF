@@ -10,8 +10,14 @@
 #include "common/FileShareHooks.h"
 
 #include <QDir>
+#include <QRegularExpression>
+#include <QTimer>
 #include <QProcess>
 #include <QStandardPaths>
+
+#import <IOKit/IOKitLib.h>
+#import <IOKit/ps/IOPSKeys.h>
+#import <IOKit/ps/IOPowerSources.h>
 
 #include <atomic>
 #include <memory>
@@ -341,6 +347,135 @@ bool systemShuttingDown()
 QString macAddressOf(const QString &)
 {
   return {};
+}
+
+namespace {
+
+// lid closed sleep can only be turned off by root; this rule allows exactly that
+const QString kLidRule = QStringLiteral("/etc/sudoers.d/mkf-lid");
+// set while it is MKF that turned sleep off, so it is turned back on even after a crash
+NSString *const kLidOurs = @"mkfSleepDisabled";
+
+bool g_lidWanted = false;
+bool g_lidAsked = false;
+QTimer *g_lidTimer = nullptr;
+
+bool onAcPower()
+{
+  CFTypeRef info = IOPSCopyPowerSourcesInfo();
+  if (info == nullptr)
+    return false;
+  CFStringRef source = IOPSGetProvidingPowerSourceType(info);
+  const bool ac = source != nullptr && CFStringCompare(source, CFSTR(kIOPMACPowerKey), 0) == kCFCompareEqualTo;
+  CFRelease(info);
+  return ac;
+}
+
+bool lidClosed()
+{
+  const io_service_t root = IOServiceGetMatchingService(MACH_PORT_NULL, IOServiceMatching("IOPMrootDomain"));
+  if (root == 0)
+    return false;
+  CFTypeRef value = IORegistryEntryCreateCFProperty(root, CFSTR("AppleClamshellState"), kCFAllocatorDefault, 0);
+  IOObjectRelease(root);
+  if (value == nullptr)
+    return false;
+  const bool closed = CFGetTypeID(value) == CFBooleanGetTypeID() && CFBooleanGetValue((CFBooleanRef)value);
+  CFRelease(value);
+  return closed;
+}
+
+bool sleepAlreadyDisabled()
+{
+  QProcess pmset;
+  pmset.start(QStringLiteral("/usr/bin/pmset"), {QStringLiteral("-g")});
+  pmset.waitForFinished(5000);
+  static const QRegularExpression disabled(QStringLiteral("SleepDisabled\\s+1"));
+  return disabled.match(QString::fromUtf8(pmset.readAllStandardOutput())).hasMatch();
+}
+
+bool setSleepDisabled(bool disabled)
+{
+  const int code = QProcess::execute(
+      QStringLiteral("/usr/bin/sudo"), {QStringLiteral("-n"), QStringLiteral("/usr/bin/pmset"), QStringLiteral("-a"),
+                                        QStringLiteral("disablesleep"),
+                                        disabled ? QStringLiteral("1") : QStringLiteral("0")}
+  );
+  return code == 0;
+}
+
+void updateLid();
+
+void askForLidRule()
+{
+  const QString user = QString::fromNSString(NSUserName());
+  static const QRegularExpression safe(QStringLiteral("^[A-Za-z0-9._-]+$"));
+  if (!safe.match(user).hasMatch()) {
+    LOG_WARN("file share: cannot keep this Mac awake with the lid closed, unusual user name");
+    return;
+  }
+  const QString rule =
+      user + QStringLiteral(" ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1");
+  const QString shell = QStringLiteral("t=$(mktemp) && printf '%s\\n' '") + rule +
+                        QStringLiteral("' > \"$t\" && /usr/sbin/visudo -cf \"$t\" && "
+                                       "/usr/bin/install -m 0440 -o root -g wheel \"$t\" ") +
+                        kLidRule + QStringLiteral("; s=$?; rm -f \"$t\"; exit $s");
+  QString quoted = shell;
+  quoted.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\""));
+  const QString script = QStringLiteral("do shell script \"%1\" with prompt \"%2\" with administrator privileges")
+                             .arg(
+                                 quoted,
+                                 QStringLiteral("O MKF quer manter este Mac acordado com a tampa fechada, quando "
+                                                "estiver na tomada. A senha cria uma regra que só permite desligar e "
+                                                "religar o repouso.")
+                             );
+  auto *process = new QProcess;
+  QObject::connect(process, &QProcess::finished, process, [process](int code) {
+    LOG_INFO("file share: lid closed permission %s", code == 0 ? "granted" : "not granted");
+    process->deleteLater();
+    updateLid();
+  });
+  process->start(QStringLiteral("/usr/bin/osascript"), {QStringLiteral("-e"), script});
+}
+
+void updateLid()
+{
+  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+  const bool ours = [defaults boolForKey:kLidOurs];
+  const bool wanted = g_lidWanted && onAcPower();
+  if (wanted && !ours) {
+    if (!QFile::exists(kLidRule)) {
+      if (!g_lidAsked) {
+        g_lidAsked = true;
+        askForLidRule();
+      }
+    } else if (!sleepAlreadyDisabled() && setSleepDisabled(true)) {
+      // not ours if another app had already turned sleep off
+      [defaults setBool:YES forKey:kLidOurs];
+      LOG_INFO("file share: this Mac now stays awake with the lid closed");
+    }
+  } else if (!wanted && ours && setSleepDisabled(false)) {
+    [defaults removeObjectForKey:kLidOurs];
+    LOG_INFO("file share: this Mac sleeps with the lid closed again");
+    // unplugged with the lid already closed: nothing else would put it to sleep
+    if (g_lidWanted && lidClosed())
+      requestPower(QStringLiteral("sleep"));
+  }
+}
+
+} // namespace
+
+void setLidAwake(bool wanted)
+{
+  if (!wanted && !g_lidWanted && g_lidTimer != nullptr)
+    g_lidAsked = false;
+  g_lidWanted = wanted;
+  if (g_lidTimer == nullptr) {
+    g_lidTimer = new QTimer;
+    QObject::connect(g_lidTimer, &QTimer::timeout, g_lidTimer, [] { updateLid(); });
+    g_lidTimer->start(10000);
+  }
+  updateLid();
 }
 
 void removeSendTo()

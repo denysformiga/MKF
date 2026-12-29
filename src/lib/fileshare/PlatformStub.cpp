@@ -106,6 +106,10 @@ QString macAddressOf(const QString &)
   return {};
 }
 
+void setLidAwake(bool)
+{
+}
+
 void removeSendTo()
 {
 }

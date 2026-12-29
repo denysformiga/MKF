@@ -27,6 +27,7 @@ class QTimer;
 namespace deskflow::fileshare {
 
 struct ReceiveJob;
+class AwayNotice;
 class MicShare;
 class PhoneLink;
 class ProgressPopup;
@@ -67,6 +68,8 @@ private:
   // main thread
   void pollClipboard();
   void handleControlMessage(const QJsonObject &message);
+  //! this computer goes to sleep, shuts down or has woken up
+  void onPower(const QString &state);
   void startPaste(const platform::PasteTarget &target);
   void finishJob(const std::shared_ptr<ReceiveJob> &job, const platform::PasteTarget &target);
   void pasteFiles(const std::shared_ptr<ReceiveJob> &job, const platform::PasteTarget &target);
@@ -136,6 +139,7 @@ private:
   ProgressPopup *m_popup = nullptr;
   QWidget *m_cursorTrail = nullptr;
   PhoneLink *m_phoneLink = nullptr;
+  AwayNotice *m_away = nullptr;
   std::unique_ptr<MicShare> m_mic;
 };
 

@@ -52,6 +52,9 @@ class PhoneLink : public QObject
   Q_OBJECT
 public:
   //! What the user lets phones do. Call before start().
+  //! tells the connected phones that this computer goes to sleep or shuts down
+  void announcePower(const QString &state);
+
   void allow(bool clipboard, bool power)
   {
     m_allowClipboard = clipboard;
@@ -122,7 +125,6 @@ private:
 
   //! Tells the connected phones that the computer is going to sleep, shutting
   //! down or that MKF is closing (any thread; quick).
-  void announcePower(const QString &state);
   //! What the phone needs to wake us and to reach us from outside the
   //! local network: wired MAC addresses and IP addresses (Tailscale included).
   static QJsonObject networkInfo();

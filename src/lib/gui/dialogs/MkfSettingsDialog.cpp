@@ -85,6 +85,25 @@ MkfSettingsDialog::MkfSettingsDialog(QWidget *parent) : QDialog(parent)
       QStringLiteral("Manter a tela do outro ligada enquanto você usa um deles")
   );
 
+  if (deskflow::platform::isWindows()) {
+    toggle(
+        computers, Settings::Mkf::MacSleepWithPc,
+        QStringLiteral("O Mac dorme quando este PC desligar, reiniciar ou suspender")
+    );
+    toggle(
+        computers, Settings::Mkf::MacLidAwake,
+        QStringLiteral("Manter o Mac acordado com a tampa fechada, se estiver na tomada")
+    );
+    auto *lidNote = new QLabel(QStringLiteral("Na primeira vez, o Mac pede a senha dele numa janela."), this);
+    lidNote->setEnabled(false);
+    lidNote->setIndent(22);
+    computers->addWidget(lidNote);
+    toggle(
+        computers, Settings::Mkf::MacAwayNotice,
+        QStringLiteral("Avisar se o Mac responder na rede sem o MKF conectar (senha do FileVault)")
+    );
+  }
+
   auto *mouse = group(QStringLiteral("Mouse e cursor"));
   auto *trail = toggle(
       mouse, Settings::Mkf::CursorTrail, QStringLiteral("Mostrar um rastro ao girar o mouse, para achar o cursor")

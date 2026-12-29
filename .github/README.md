@@ -259,6 +259,21 @@ Mac acordar. A opção aparece depois que o Mac se conectou uma vez. Ele precisa
 estar dormindo (não desligado), na mesma rede e de preferência na tomada, com
 **Despertar para acesso à rede** ligado.
 
+## MacBook junto com o PC
+
+Em **Ajustes do MKF… → Outros computadores**, no PC:
+
+- **O Mac dorme quando este PC desligar, reiniciar ou suspender** (ligado de
+  fábrica). Reiniciar o Windows também conta como desligar.
+- **Manter o Mac acordado com a tampa fechada, se estiver na tomada**
+  (desligado de fábrica). Na primeira vez o Mac pede a senha dele e cria uma
+  regra que só permite desligar e religar o repouso
+  (`/etc/sudoers.d/mkf-lid`; apague o arquivo para desfazer). Se o MKF for
+  fechado à força, o Mac continua sem repousar até o MKF abrir de novo.
+- **Avisar se o Mac responder na rede sem o MKF conectar**: depois de reiniciar,
+  o Mac pode estar esperando a senha do FileVault. Precisa do **Login Remoto**
+  ligado no Mac.
+
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/denysformiga/MKF/releases).
