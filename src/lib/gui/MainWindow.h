@@ -199,6 +199,7 @@ private:
   QAction *m_actionRestore = nullptr;
   QAction *m_actionSettings = nullptr;
   QAction *m_actionStartCore = nullptr;
+  QAction *m_actionSideButtons = nullptr; // MKF
   QAction *m_actionRestartCore = nullptr;
   QAction *m_actionStopCore = nullptr;
   QAction *m_actionShowHelp = nullptr;

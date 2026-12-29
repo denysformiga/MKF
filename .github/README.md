@@ -18,6 +18,8 @@ você copia arquivos em um computador e cola no outro.
   de qualquer tamanho.
 - **Envie arquivos para o celular Android** pelo botão direito do mouse, e do
   celular para o computador pelo menu Compartilhar.
+- **Botões laterais do mouse para copiar e colar**: o de voltar copia, o de
+  avançar cola.
 - **Use o microfone do Mac no PC**: no Meet, no Teams ou ditando com Win+H.
 - **Ligue o PC pelo celular**, de casa ou de qualquer lugar, e veja se ele está
   ligado, dormindo ou desligado.
@@ -217,6 +219,18 @@ próprio site.
   preciso desativar a "Inicialização rápida" (Opções de Energia → Escolher a
   função dos botões de energia) e, na BIOS, desativar "ErP Ready" e ativar
   "Power On By PCI-E" (nomes da ASUS).
+
+## Botões laterais do mouse
+
+Para mouses sem programa próprio. No PC (o servidor), clique com o botão direito
+no ícone do MKF e marque **Side mouse buttons: Copy and Paste** (também está no
+menu **Edit**).
+
+- O botão de **voltar** copia e o de **avançar** cola: `Ctrl+C` e `Ctrl+V` no
+  Windows, `Cmd+C` e `Cmd+V` no Mac.
+- Enquanto a opção está marcada, os dois botões deixam de voltar e avançar.
+- Em um terminal, `Ctrl+C` sem texto selecionado interrompe o programa.
+- O Mac também precisa do MKF 1.37.0 ou mais novo.
 
 ## Instalação
 

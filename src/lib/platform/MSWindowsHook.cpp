@@ -42,6 +42,7 @@ static bool g_keyStateValid = false;
 static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
 static bool g_fakeServerInput = false;
+static bool g_eatSideButtons = false;
 static BOOL g_isPrimary = TRUE;
 
 MSWindowsHook::~MSWindowsHook()
@@ -527,6 +528,12 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
   case WM_NCXBUTTONUP:
     // always relay the event.  eat it if relaying.
     PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, data);
+    // MKF: on the server's own screen a side button that copies or pastes
+    // must not also go back or forward
+    if (g_eatSideButtons && g_isPrimary && g_mode != kHOOK_DISABLE &&
+        (wParam == WM_XBUTTONDOWN || wParam == WM_XBUTTONUP || wParam == WM_XBUTTONDBLCLK)) {
+      return true;
+    }
     return (g_mode == kHOOK_RELAY_EVENTS);
 
   case WM_MOUSEWHEEL:
@@ -625,6 +632,11 @@ static LRESULT CALLBACK mouseLLHook(int code, WPARAM wParam, LPARAM lParam)
   }
 
   return CallNextHookEx(g_mouseLL, code, wParam, lParam);
+}
+
+void MSWindowsHook::setEatSideButtons(bool eat)
+{
+  g_eatSideButtons = eat;
 }
 
 EHookResult MSWindowsHook::install()

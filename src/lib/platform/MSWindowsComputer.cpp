@@ -395,11 +395,21 @@ void MSWindowsComputer::screensaver(bool activate)
 
 void MSWindowsComputer::resetOptions()
 {
+  m_sideButtonsCopyPaste = false;
+  MSWindowsHook::setEatSideButtons(false);
   m_desks->resetOptions();
 }
 
 void MSWindowsComputer::setOptions(const OptionsList &options)
 {
+  for (size_t i = 0; i + 1 < options.size(); i += 2) {
+    if (options[i] == kOptionSideButtonsCopyPaste) {
+      // only the server's own screen is handled here, a client gets
+      // the keystroke from deskflow::Computer
+      m_sideButtonsCopyPaste = m_isPrimary && (options[i + 1] != 0);
+      MSWindowsHook::setEatSideButtons(m_sideButtonsCopyPaste);
+    }
+  }
   m_desks->setOptions(options);
 }
 
@@ -1196,6 +1206,14 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
     m_buttons[button] = pressed;
   }
 
+  // MKF: copy and paste on this computer, the hook ate the button itself
+  if (m_sideButtonsCopyPaste && m_isOnComputer && (button == kButtonExtra0 || button == kButtonExtra1)) {
+    if (pressed && !ignore()) {
+      sendControlShortcut(button == kButtonExtra0 ? 'C' : 'V');
+    }
+    return true;
+  }
+
   // ignore message if posted prior to last mark change
   if (!ignore()) {
     KeyModifierMask mask = m_keyState->getActiveModifiers();
@@ -1213,6 +1231,27 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
   }
 
   return true;
+}
+
+void MSWindowsComputer::sendControlShortcut(WORD virtualKey)
+{
+  INPUT input[4] = {};
+  for (auto &i : input) {
+    i.type = INPUT_KEYBOARD;
+  }
+  // don't press or release Control if the user is already holding it
+  const bool held = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+  input[0].ki.wVk = VK_CONTROL;
+  input[1].ki.wVk = virtualKey;
+  input[2].ki.wVk = virtualKey;
+  input[2].ki.dwFlags = KEYEVENTF_KEYUP;
+  input[3].ki.wVk = VK_CONTROL;
+  input[3].ki.dwFlags = KEYEVENTF_KEYUP;
+  for (auto &i : input) {
+    i.ki.wScan = static_cast<WORD>(MapVirtualKey(i.ki.wVk, MAPVK_VK_TO_VSC));
+  }
+  LOG_DEBUG("side button: control+%c", static_cast<char>(virtualKey));
+  SendInput(held ? 2 : 4, held ? input + 1 : input, sizeof(INPUT));
 }
 
 // here's how mouse movements are sent across the network to a client:

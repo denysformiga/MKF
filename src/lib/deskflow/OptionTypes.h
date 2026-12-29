@@ -57,6 +57,8 @@ static const OptionID kOptionDefaultLockToComputerState = OPTION_CODE("LTSS");
 static const OptionID kOptionDisableLockToComputer = OPTION_CODE("DLTS");
 static const OptionID kOptionClipboardSharing = OPTION_CODE("CLPS");
 static const OptionID kOptionClipboardSharingSize = OPTION_CODE("CLSZ");
+// MKF: the back and forward mouse buttons copy and paste
+static const OptionID kOptionSideButtonsCopyPaste = OPTION_CODE("MKSB");
 //@}
 
 //! @name Computer switch corner masks

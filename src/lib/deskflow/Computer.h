@@ -291,6 +291,9 @@ protected:
   void leaveSecondary();
 
 private:
+  // MKF: true for a side button that copies or pastes
+  bool isCopyPasteButton(ButtonID button) const;
+
   // our platform dependent computer
   IPlatformComputer *m_computer = nullptr;
 
@@ -306,6 +309,9 @@ private:
   // note toggle keys that toggles on up/down (false) or on
   // transition (true)
   KeyModifierMask m_halfDuplex;
+
+  // MKF: the back and forward mouse buttons copy and paste
+  bool m_sideButtonsCopyPaste = false;
 
   // true if we're faking input on a primary computer
   bool m_fakeInput = false;

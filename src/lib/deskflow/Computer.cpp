@@ -248,12 +248,35 @@ void Computer::keyUp(KeyID, KeyModifierMask, KeyButton button)
 
 void Computer::mouseDown(ButtonID button)
 {
+  if (isCopyPasteButton(button)) {
+    // Command on a Mac, Control everywhere else
+#if defined(__APPLE__)
+    const KeyModifierMask mask = KeyModifierSuper;
+#else
+    const KeyModifierMask mask = KeyModifierControl;
+#endif
+    // a button id that no real keyboard uses
+    const KeyButton keyButton = 0x1f0;
+    const KeyID key = (button == kButtonExtra0) ? 'c' : 'v';
+    LOG_DEBUG("side button %d: %s", button, (key == 'c') ? "copy" : "paste");
+    m_computer->fakeKeyDown(key, mask, keyButton, "");
+    m_computer->fakeKeyUp(keyButton);
+    return;
+  }
   m_computer->fakeMouseButton(button, true);
 }
 
 void Computer::mouseUp(ButtonID button)
 {
+  if (isCopyPasteButton(button)) {
+    return;
+  }
   m_computer->fakeMouseButton(button, false);
+}
+
+bool Computer::isCopyPasteButton(ButtonID button) const
+{
+  return m_sideButtonsCopyPaste && (button == kButtonExtra0 || button == kButtonExtra1);
 }
 
 void Computer::mouseMove(int32_t x, int32_t y)
@@ -278,6 +301,7 @@ void Computer::resetOptions()
 {
   // reset options
   m_halfDuplex = 0;
+  m_sideButtonsCopyPaste = false;
 
   // let screen handle its own options
   m_computer->resetOptions();
@@ -292,7 +316,9 @@ void Computer::setOptions(const OptionsList &options)
 
   // update options
   for (uint32_t i = 0, n = (uint32_t)options.size(); i < n; i += 2) {
-    if (options[i] == kOptionHalfDuplexCapsLock) {
+    if (options[i] == kOptionSideButtonsCopyPaste) {
+      m_sideButtonsCopyPaste = (options[i + 1] != 0);
+    } else if (options[i] == kOptionHalfDuplexCapsLock) {
       if (options[i + 1] != 0) {
         m_halfDuplex |= KeyModifierCapsLock;
       } else {

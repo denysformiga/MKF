@@ -79,6 +79,7 @@ MainWindow::MainWindow()
       m_actionRestartCore{new QAction(this)},
       m_actionStopCore{new QAction(this)},
       m_actionShowHelp{new QAction(this)},
+      m_actionSideButtons{new QAction(this)},
       m_networkMonitor{new NetworkMonitor(this)}
 {
   ui->setupUi(this);
@@ -122,6 +123,19 @@ MainWindow::MainWindow()
   m_actionShowHelp->setIcon(QIcon::fromTheme(QStringLiteral("question")));
   m_actionShowHelp->setMenuRole(QAction::NoRole);
   m_actionShowHelp->setShortcut(QKeySequence::HelpContents);
+
+  // MKF: the back and forward mouse buttons copy and paste
+  m_actionSideButtons->setCheckable(true);
+  m_actionSideButtons->setMenuRole(QAction::NoRole);
+  m_actionSideButtons->setChecked(Settings::value(Settings::Server::SideButtonsCopyPaste).toBool());
+  connect(m_actionSideButtons, &QAction::toggled, this, [this](bool checked) {
+    Settings::setValue(Settings::Server::SideButtonsCopyPaste, checked);
+    Settings::save();
+    // the core reads it when it starts
+    if (m_actionRestartCore->isVisible()) {
+      resetCore();
+    }
+  });
 
   // Setup the Instance Checking
   // In case of a previous crash remove first
@@ -667,6 +681,7 @@ void MainWindow::createMenuBar()
   m_menuFile->addSeparator();
   m_menuFile->addAction(m_actionQuit);
 
+  m_menuEdit->addAction(m_actionSideButtons);
   m_menuEdit->addAction(m_actionSettings);
 
   m_menuView->addAction(m_logDock->toggleViewAction());
@@ -687,8 +702,10 @@ void MainWindow::setupTrayIcon()
 {
   auto trayMenu = new QMenu(this);
   trayMenu->addActions(
-      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionMinimize, m_actionRestore, m_actionTrayQuit}
+      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionSideButtons, m_actionMinimize, m_actionRestore,
+       m_actionTrayQuit}
   );
+  trayMenu->insertSeparator(m_actionSideButtons);
   trayMenu->insertSeparator(m_actionMinimize);
   trayMenu->insertSeparator(m_actionTrayQuit);
   m_trayIcon->setContextMenu(trayMenu);
@@ -1063,6 +1080,7 @@ void MainWindow::updateText()
   m_actionRestore->setText(tr("&Open %1").arg(kAppName));
   m_actionSettings->setText(tr("&Preferences"));
   m_actionStartCore->setText(tr("&Start"));
+  m_actionSideButtons->setText(tr("Side mouse buttons: Copy and Paste"));
   m_actionRestartCore->setText(tr("Rest&art"));
   m_actionStopCore->setText(tr("S&top"));
   //: %1 will be the replaced with the appname

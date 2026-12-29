@@ -1079,6 +1079,12 @@ void Server::sendOptions(BaseClientProxy *client) const
     }
   }
 
+  // MKF: a setting of the app, so it also works with an external layout file
+  if (Settings::value(Settings::Server::SideButtonsCopyPaste).toBool()) {
+    optionsList.push_back(kOptionSideButtonsCopyPaste);
+    optionsList.push_back(1);
+  }
+
   // send the options
   client->resetOptions();
   client->setOptions(optionsList);
