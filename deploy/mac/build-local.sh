@@ -7,6 +7,9 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/denysformiga/MKF/filecopy/deploy/mac/build-local.sh | bash
 #
+# The .app is signed with a certificate made on the first run and kept in the
+# Mac's login keychain, so macOS keeps MKF's permissions across updates.
+#
 # It installs what the build needs (Xcode Command Line Tools, Homebrew with
 # openssl, cmake and ninja, and Qt in ~/mkf-build/Qt), downloads the source to
 # ~/mkf-build/MKF and leaves the .dmg in ~/mkf-build/MKF/build.
@@ -67,13 +70,48 @@ if [ ! -d "$WORK/Qt/$QT_VERSION/macos" ]; then
     "$WORK/venv/bin/aqt" install-qt mac desktop "$QT_VERSION" clang_64 --outputdir "$WORK/Qt"
 fi
 
+# macOS ties the permissions to control the Mac to the signature. An ad hoc one
+# changes with every build and loses them; one certificate kept on this Mac
+# does not.
+SIGN_NAME="MKF local signing"
+KEYCHAIN="${MKF_SIGN_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}"
+sign_hash() {
+  security find-certificate -c "$SIGN_NAME" -Z "$KEYCHAIN" 2>/dev/null | awk '/SHA-1/ { hash = $3 } END { print hash }'
+}
+
+if [ -z "$(sign_hash || true)" ]; then
+  step "Criando o certificado que assina o MKF (só na primeira vez)"
+  keys=$(mktemp -d)
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$SIGN_NAME" \
+    -addext "basicConstraints=critical,CA:false" -addext "keyUsage=critical,digitalSignature" \
+    -addext "extendedKeyUsage=critical,codeSigning" -keyout "$keys/key.pem" -out "$keys/cert.pem" 2>/dev/null
+  # -x: the key cannot be exported from the keychain afterwards
+  security import "$keys/key.pem" -k "$KEYCHAIN" -x -T /usr/bin/codesign >/dev/null
+  security import "$keys/cert.pem" -k "$KEYCHAIN" >/dev/null
+  rm -rf "$keys"
+fi
+SIGN=$(sign_hash)
+
+# sign something small first: it fails here, not after the whole build
+step "Conferindo a assinatura (se o macOS pedir a senha, digite e clique em Sempre Permitir)"
+probe=$(mktemp -d)
+cp /usr/bin/true "$probe/probe"
+if ! codesign --force --sign "$SIGN" "$probe/probe"; then
+  rm -rf "$probe"
+  echo "Não foi possível usar o certificado. Rode este comando no Terminal do próprio Mac,"
+  echo "não por acesso remoto, e permita o acesso quando o macOS perguntar."
+  exit 1
+fi
+rm -rf "$probe"
+
 step "Compilando"
 cmake -S "$SRC" -B "$SRC/build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14 \
   -DCMAKE_PREFIX_PATH="$WORK/Qt/$QT_VERSION/macos" \
   -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)" \
-  -DPACKAGE_VERSION_LABEL="${REF#v}"
+  -DPACKAGE_VERSION_LABEL="${REF#v}" \
+  -DMKF_CODESIGN_IDENTITY="$SIGN"
 cmake --build "$SRC/build" --config Release
 plutil -lint "$SRC/build/bin/MKF.app/Contents/Info.plist"
 

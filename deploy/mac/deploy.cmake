@@ -8,6 +8,9 @@ set(OSX_BUNDLE ${BUILD_OSX_BUNDLE})
 
 set(OS_STRING "macos-${BUILD_ARCHITECTURE}")
 
+# MKF: what signs the .app when there is no Developer ID; "-" is ad hoc
+set(MKF_CODESIGN_IDENTITY "-" CACHE STRING "Identity that signs MKF.app")
+
 if (OSX_BUNDLE)
   if (APPLE_CODESIGN_DEV)
     install(CODE "execute_process(COMMAND
@@ -16,15 +19,16 @@ if (OSX_BUNDLE)
       -hardened-runtime -timestamp \"-codesign=${APPLE_CODESIGN_DEV}\"
     )")
   else()
-    # Without a Developer ID the app is signed ad hoc. The Qt frameworks keep
-    # the Qt Team ID signature, and dyld refuses to load them into a hardened
-    # ad hoc binary ("different Team IDs"), so sign the whole bundle ad hoc
-    # without the hardened runtime.
+    # Without a Developer ID the app is signed ad hoc, or with the local
+    # certificate of build-local.sh. The Qt frameworks keep the Qt Team ID
+    # signature, and dyld refuses to load them into a hardened binary without
+    # that ID ("different Team IDs"), so sign the whole bundle again without
+    # the hardened runtime.
     install(CODE "execute_process(COMMAND
       ${DEPLOYQT}
       \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
     )
-    execute_process(COMMAND codesign --force --deep --sign -
+    execute_process(COMMAND codesign --force --deep --sign \"${MKF_CODESIGN_IDENTITY}\"
       \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
       COMMAND_ERROR_IS_FATAL ANY
     )

@@ -21,9 +21,14 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDesktopServices>
 #include <QLocalSocket>
+#include <QOperatingSystemVersion>
+#include <QPushButton>
 #include <QMessageBox>
 #include <QSharedMemory>
+#include <QTimer>
+#include <QUrl>
 
 #if defined(Q_OS_MACOS)
 #include "gui/OSXHelpers.h"
@@ -43,6 +48,7 @@ using namespace deskflow::gui;
 
 #if defined(Q_OS_MACOS)
 bool checkMacAssistiveDevices();
+bool waitForMacPermission();
 #endif
 
 const static auto kHeader = QStringLiteral("%1: %2\n").arg(kAppName, kDisplayVersion);
@@ -173,7 +179,7 @@ int main(int argc, char *argv[])
     return 1;
   }
 
-  if (!checkMacAssistiveDevices()) {
+  if (!checkMacAssistiveDevices() && !waitForMacPermission()) {
     return 1;
   }
   registerSendToPhoneService();
@@ -210,5 +216,55 @@ bool checkMacAssistiveDevices()
   bool result = AXIsProcessTrustedWithOptions(options);
   CFRelease(options);
   return result;
+}
+
+// MKF may not control the Mac yet: say where to allow it instead of closing
+// without a word, and go on as soon as it is allowed.
+bool waitForMacPermission()
+{
+  // macOS 27.3 moved apps like this one out of the Accessibility list
+  const bool newPane =
+      QOperatingSystemVersion::current() >= QOperatingSystemVersion(QOperatingSystemVersion::MacOS, 27, 3);
+  const QString control =
+      newPane ? QStringLiteral(
+                    "\"Ignorar Proteção do Sistema e dos Apps\" (System & App Protection Override): "
+                    "clique em +, escolha o %1 e ligue \"Controlar Todo o Mac e Todos os Apps\"."
+                )
+              : QStringLiteral("\"Acessibilidade\" (Accessibility): ligue o %1.");
+  const QString steps = QStringLiteral(
+                            "Em Ajustes do Sistema → Privacidade e Segurança:\n\n"
+                            "1. %2\n\n"
+                            "2. \"Monitoramento de Entrada\" (Input Monitoring): adicione o %1 e ligue a chave.\n\n"
+                            "Se o %1 já aparece ligado e esta mensagem continua, a permissão é de uma versão "
+                            "antiga: remova-o com − e adicione de novo."
+  )
+                            .arg(kAppName, control.arg(kAppName));
+
+  while (true) {
+    QMessageBox box(
+        QMessageBox::Warning, kAppName,
+        QStringLiteral("O %1 precisa da sua permissão para controlar este Mac.").arg(kAppName)
+    );
+    box.setInformativeText(steps);
+    const auto *settings = box.addButton(QStringLiteral("Abrir Ajustes"), QMessageBox::ActionRole);
+    box.addButton(QStringLiteral("Fechar"), QMessageBox::RejectRole);
+
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &box, [&box] {
+      if (AXIsProcessTrusted())
+        box.done(QMessageBox::Ok);
+    });
+    poll.start(1000);
+    forceAppActive();
+    box.exec();
+
+    if (AXIsProcessTrusted())
+      return true;
+    if (box.clickedButton() != settings)
+      return false;
+    QDesktopServices::openUrl(
+        QUrl(QStringLiteral("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"))
+    );
+  }
 }
 #endif

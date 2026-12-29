@@ -281,16 +281,35 @@ Baixe os instaladores na página de [Releases](https://github.com/denysformiga/M
 **Windows:** instale o `.msi`. O MKF roda como serviço para funcionar também
 na tela de login e nas janelas de administrador (UAC).
 
-**Mac (Apple Silicon):** abra o `.dmg` e arraste o MKF para Aplicativos. Como o
-app não tem assinatura da Apple:
+**Mac (Apple Silicon):** o melhor é gerar o `.dmg` no próprio Mac, com este
+comando no Terminal. Ele também serve para atualizar:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/denysformiga/MKF/filecopy/deploy/mac/build-local.sh | bash
+```
+
+Na primeira vez, o script cria um certificado no chaveiro do Mac e assina o MKF
+com ele (o macOS pede a senha: clique em **Sempre Permitir**). Assim as
+permissões continuam valendo nas próximas versões. Quem puder rodar programas
+na sua conta pode usar o mesmo certificado para assinar um app que herde essas
+permissões.
+
+Depois abra o `.dmg` e arraste o MKF para Aplicativos. Como o app não tem
+assinatura da Apple:
 
 1. Na primeira vez que abrir, o macOS vai bloquear. Vá em **Ajustes do Sistema
    → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
-2. Em **Privacidade e Segurança → Acessibilidade**, ative o MKF. Ele precisa
-   disso para controlar o mouse e o teclado e para perceber o Cmd+V no Finder.
+2. Permita que o MKF controle o mouse e o teclado. No macOS 27.3 ou mais novo,
+   em **Privacidade e Segurança → Ignorar Proteção do Sistema e dos Apps**,
+   adicione o MKF com **+** e ligue **Controlar Todo o Mac e Todos os Apps**; no
+   macOS anterior, em **Acessibilidade**.
+3. Em **Privacidade e Segurança → Monitoramento de Entrada**, adicione o MKF.
 
-A cada nova versão instalada no Mac, remova e adicione o MKF de novo em
-Acessibilidade: o macOS trata cada versão sem assinatura como um app novo.
+Enquanto faltar a permissão, o MKF mostra esses passos e continua sozinho
+quando ela for dada.
+
+O `.dmg` das Releases não tem o certificado: a cada versão instalada por ele, é
+preciso remover o MKF dessas listas e adicionar de novo.
 
 Em **Settings**, a opção **Iniciar o MKF com o sistema** abre o app ao entrar
 no Windows ou no Mac.
