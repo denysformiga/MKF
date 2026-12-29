@@ -14,6 +14,7 @@
 #include "StyleUtils.h"
 
 #include "dialogs/AboutDialog.h"
+#include "dialogs/MkfSettingsDialog.h"
 #include "dialogs/MouseButtonsDialog.h"
 #include "dialogs/ClientConfigDialog.h"
 #include "dialogs/FingerprintDialog.h"
@@ -80,6 +81,7 @@ MainWindow::MainWindow()
       m_actionRestartCore{new QAction(this)},
       m_actionStopCore{new QAction(this)},
       m_actionShowHelp{new QAction(this)},
+      m_actionMkfSettings{new QAction(this)},
       m_actionMouseButtons{new QAction(this)},
       m_networkMonitor{new NetworkMonitor(this)}
 {
@@ -132,6 +134,24 @@ MainWindow::MainWindow()
     MouseButtonsDialog dialog(isVisible() ? this : nullptr);
     // the core reads the settings when it starts
     if (dialog.exec() == QDialog::Accepted && m_actionRestartCore->isVisible()) {
+      resetCore();
+    }
+  });
+
+  // MKF: a switch or option for everything MKF adds
+  m_actionMkfSettings->setMenuRole(QAction::NoRole);
+  connect(m_actionMkfSettings, &QAction::triggered, this, [this] {
+    // they are the main computer's to decide
+    if (m_coreProcess.mode() == CoreMode::Client) {
+      QMessageBox::information(
+          this, QStringLiteral("Ajustes do MKF"),
+          QStringLiteral("Estes ajustes são feitos no computador principal, o do mouse e teclado.")
+      );
+      return;
+    }
+    MkfSettingsDialog dialog(isVisible() ? this : nullptr);
+    const bool saved = dialog.exec() == QDialog::Accepted;
+    if ((saved || dialog.buttonsChanged()) && m_actionRestartCore->isVisible()) {
       resetCore();
     }
   });
@@ -680,6 +700,7 @@ void MainWindow::createMenuBar()
   m_menuFile->addSeparator();
   m_menuFile->addAction(m_actionQuit);
 
+  m_menuEdit->addAction(m_actionMkfSettings);
   m_menuEdit->addAction(m_actionMouseButtons);
   m_menuEdit->addAction(m_actionSettings);
 
@@ -701,10 +722,10 @@ void MainWindow::setupTrayIcon()
 {
   auto trayMenu = new QMenu(this);
   trayMenu->addActions(
-      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionMouseButtons, m_actionMinimize, m_actionRestore,
+      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionMkfSettings, m_actionMouseButtons, m_actionMinimize, m_actionRestore,
        m_actionTrayQuit}
   );
-  trayMenu->insertSeparator(m_actionMouseButtons);
+  trayMenu->insertSeparator(m_actionMkfSettings);
   trayMenu->insertSeparator(m_actionMinimize);
   trayMenu->insertSeparator(m_actionTrayQuit);
   m_trayIcon->setContextMenu(trayMenu);
@@ -1080,6 +1101,7 @@ void MainWindow::updateText()
   m_actionSettings->setText(tr("&Preferences"));
   m_actionStartCore->setText(tr("&Start"));
   m_actionMouseButtons->setText(QStringLiteral("Botões do mouse…"));
+  m_actionMkfSettings->setText(QStringLiteral("Ajustes do MKF…"));
   m_actionRestartCore->setText(tr("Rest&art"));
   m_actionStopCore->setText(tr("S&top"));
   //: %1 will be the replaced with the appname

@@ -38,6 +38,7 @@ CursorTrail::CursorTrail(QWidget *parent)
   setAttribute(Qt::WA_TransparentForMouseEvents);
   setAttribute(Qt::WA_MacAlwaysShowToolWindow);
   m_clock.start();
+  m_color = QColor(46, 124, 221); // the blue of the MKF icon
   connect(m_timer, &QTimer::timeout, this, &CursorTrail::poll);
   m_timer->start(kPollMs);
 }
@@ -49,6 +50,20 @@ void CursorTrail::trigger()
     setGeometry(screen->geometry());
   show();
   raise();
+}
+
+void CursorTrail::configure(bool enabled, const QColor &color)
+{
+  if (color.isValid())
+    m_color = color;
+  if (!enabled) {
+    m_timer->stop();
+    m_samples.clear();
+    m_shownAt = -1;
+    hide();
+  } else if (!m_timer->isActive()) {
+    m_timer->start(kPollMs);
+  }
 }
 
 void CursorTrail::poll()
@@ -91,7 +106,7 @@ void CursorTrail::paintEvent(QPaintEvent *)
   QPainter painter(this);
   painter.setRenderHint(QPainter::Antialiasing);
   const QPointF origin = geometry().topLeft();
-  const QColor accent(255, 140, 0);
+  const QColor accent = m_color;
 
   // the trail: thicker and more opaque towards the pointer
   for (size_t i = 1; i < m_samples.size(); ++i) {

@@ -751,6 +751,13 @@ bool systemShuttingDown()
   return GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
 }
 
+void removeSendTo()
+{
+  const QString sendTo = userKnownFolder(FOLDERID_SendTo);
+  if (!sendTo.isEmpty())
+    runAsUser([&] { QFile::remove(sendTo + QStringLiteral("/Celular (MKF).lnk")); });
+}
+
 void installSendTo(const QString &guiExe)
 {
   const QString sendTo = userKnownFolder(FOLDERID_SendTo);

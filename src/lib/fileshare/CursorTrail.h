@@ -8,6 +8,7 @@
 
 #include "fileshare/ShakeDetector.h"
 
+#include <QColor>
 #include <QElapsedTimer>
 #include <QPointF>
 #include <QWidget>
@@ -30,6 +31,9 @@ public:
   //! Shows the trail now (tests).
   void trigger();
 
+  //! Turns it on or off and sets its color.
+  void configure(bool enabled, const QColor &color);
+
 protected:
   void paintEvent(QPaintEvent *event) override;
 
@@ -47,6 +51,7 @@ private:
   ShakeDetector m_detector;
   std::deque<Sample> m_samples;
   qint64 m_shownAt = -1;
+  QColor m_color;
 };
 
 } // namespace deskflow::fileshare

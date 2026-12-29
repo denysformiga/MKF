@@ -373,6 +373,9 @@ QVariant Settings::defaultValue(const QString &key)
     return 250;
 
   // MKF: room for screenshots, a Retina screen is about 25 MB as a bitmap
+  if (key == Mkf::CursorTrailColor)
+    return kMkfBlue;
+
   if (key == Server::ClipboardSize)
     return 64; // 64 MiB
 

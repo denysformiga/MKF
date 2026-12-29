@@ -101,6 +101,10 @@ bool systemShuttingDown()
   return false;
 }
 
+void removeSendTo()
+{
+}
+
 void installSendTo(const QString &)
 {
 }

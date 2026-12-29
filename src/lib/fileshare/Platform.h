@@ -88,6 +88,9 @@ QString osName();
 //! (macOS uses a Finder service declared by the app bundle).
 void installSendTo(const QString &guiExe);
 
+//! Takes "Celular (MKF)" out of the Send To menu again.
+void removeSendTo();
+
 //! Calls \p callback with "sleep", "resume" or "shutdown" when the computer is
 //! about to sleep, has woken up or is shutting down (on the main thread, or
 //! on a system thread right before sleeping: keep it short).

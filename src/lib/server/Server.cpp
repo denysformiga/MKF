@@ -1101,6 +1101,12 @@ void Server::sendOptions(BaseClientProxy *client) const
 
 void Server::processOptions()
 {
+  // MKF: turned off in the app, whatever the layout file says
+  const bool shareClipboard = Settings::value(Settings::Mkf::Clipboard).toBool();
+  if (!shareClipboard) {
+    m_enableClipboard = false;
+  }
+
   const Config::ScreenOptions *options = m_config->getOptions("");
   if (options == nullptr) {
     return;
@@ -1129,7 +1135,7 @@ void Server::processOptions()
     } else if (id == kOptionDisableLockToComputer) {
       m_disableLockToComputer = (value != 0);
     } else if (id == kOptionClipboardSharing) {
-      m_enableClipboard = value;
+      m_enableClipboard = value && shareClipboard;
       if (!m_enableClipboard) {
         LOG_INFO("clipboard sharing is disabled");
       }
@@ -1676,7 +1682,7 @@ void Server::onKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const s
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
 
-  if (id == kKeyEscape && m_escapeTimer == nullptr) {
+  if (id == kKeyEscape && m_escapeTimer == nullptr && Settings::value(Settings::Mkf::EscapeReturns).toBool()) {
     m_escapeTimer = m_events->newOneShotTimer(5.0, nullptr);
     m_events->addHandler(EventTypes::Timer, m_escapeTimer, [this](const auto &) {
       stopEscapeTimer();

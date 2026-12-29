@@ -237,6 +237,21 @@ no ícone do MKF e abra **Botões do mouse…** (também está no menu **Edit**)
 - Um botão com ação deixa de fazer o que fazia antes.
 - O Mac precisa do MKF 1.38.0 ou mais novo (a 1.37.0 só copia e cola).
 
+## Ajustes
+
+No computador principal (o do mouse e teclado), clique com o botão direito no
+ícone do MKF e abra **Ajustes do MKF…** (também no menu **Edit**). Cada recurso
+pode ser ligado ou desligado:
+
+- copiar e colar de texto e imagens, e de arquivos;
+- o app do celular, a área de transferência com ele, dormir/hibernar pelo
+  celular e esquecer os celulares pareados;
+- o microfone do Mac e manter a tela do outro computador ligada;
+- o rastro do cursor e a cor dele (azul do MKF por padrão), o Esc segurado e os
+  botões do mouse.
+
+O Mac segue a escolha do rastro quando está na versão 1.39.0 ou mais nova.
+
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/denysformiga/MKF/releases).

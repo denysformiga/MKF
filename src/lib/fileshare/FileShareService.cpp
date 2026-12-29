@@ -106,6 +106,9 @@ void FileShareService::start()
   isPrimary() = m_role == Role::Server;
 
   m_localName = QSysInfo::machineHostName();
+  // the main computer decides; on the others these stay on and it simply doesn't ask
+  m_fileCopy = m_role == Role::Client || Settings::value(Settings::Mkf::FileCopy).toBool();
+  m_keepAwake = m_role == Role::Client || Settings::value(Settings::Mkf::KeepAwake).toBool();
   m_port = Settings::value(Settings::Core::Port).toInt() + kPortOffset;
   m_serverHost = Settings::value(Settings::Client::RemoteHost).toString();
 
@@ -128,6 +131,10 @@ void FileShareService::start()
   m_popup = new ProgressPopup();
   {
     auto *trail = new CursorTrail();
+    trail->configure(
+        Settings::value(Settings::Mkf::CursorTrail).toBool(),
+        QColor(Settings::value(Settings::Mkf::CursorTrailColor).toString())
+    );
     if (qEnvironmentVariableIsSet("MKF_TEST_TRAIL"))
       QTimer::singleShot(qEnvironmentVariableIntValue("MKF_TEST_TRAIL"), trail, &CursorTrail::trigger);
     m_cursorTrail = trail;
@@ -154,7 +161,7 @@ void FileShareService::start()
     ping[QStringLiteral("t")] = QStringLiteral("ping");
     // someone works here: the other computer keeps its display awake meanwhile
     // (its screen does not lock or turn off while it is only being looked at)
-    if (const int idle = platform::secondsSinceInput(); idle >= 0 && idle < 60)
+    if (const int idle = platform::secondsSinceInput(); m_keepAwake && idle >= 0 && idle < 60)
       ping[QStringLiteral("active")] = true;
     sendControl(ping);
   });
@@ -171,10 +178,15 @@ void FileShareService::start()
   platform::init([this](const platform::PasteTarget &target) { return onPasteShortcut(target); });
 
   // the MKF Android app: needs TLS, which is how phones are paired
-  if (m_tls.enabled && !m_tls.certificatePem.isEmpty()) {
+  if (!Settings::value(Settings::Mkf::Phones).toBool()) {
+    platform::removeSendTo();
+  } else if (m_tls.enabled && !m_tls.certificatePem.isEmpty()) {
     m_phoneLink = new PhoneLink(
         m_tls, m_port, m_localName, Settings::tlsDir() + QStringLiteral("/trusted-phones"), m_popup,
         [this](std::function<void()> work) { spawn(std::move(work)); }, this
+    );
+    m_phoneLink->allow(
+        Settings::value(Settings::Mkf::PhoneClipboard).toBool(), Settings::value(Settings::Mkf::PhonePower).toBool()
     );
     // only the file share server already listens on the port
     m_phoneLink->start(m_role == Role::Client);
@@ -184,7 +196,8 @@ void FileShareService::start()
   }
 
   // the Mac's microphone in apps on the PC (the PC has VB-Cable, the Mac the microphone)
-  m_mic = std::make_unique<MicShare>(
+  if (m_role == Role::Client || Settings::value(Settings::Mkf::MacMic).toBool()) {
+    m_mic = std::make_unique<MicShare>(
       m_role == Role::Server, Settings::settingsPath() + QStringLiteral("/mic-default-set"),
       [this](const QJsonObject &message) { sendControl(message); },
       [this](std::function<void()> work) { spawn(std::move(work)); },
@@ -192,8 +205,9 @@ void FileShareService::start()
       [this](const QString &title, const QString &detail) {
         QMetaObject::invokeMethod(this, [this, title, detail] { m_popup->showMessage(title, detail, 8000); });
       }
-  );
-  m_mic->start();
+    );
+    m_mic->start();
+  }
 
   if (m_role == Role::Server) {
     m_listener = std::make_unique<Listener>();
@@ -286,7 +300,7 @@ bool FileShareService::isArmed() const
 
 bool FileShareService::onPasteShortcut(const platform::PasteTarget &target)
 {
-  if (m_stopping)
+  if (m_stopping || !m_fileCopy)
     return false;
   // on the server the keyboard belongs to the other computer while the cursor is there
   if (hooks::isPrimary() && !hooks::cursorHere())
@@ -362,7 +376,7 @@ void FileShareService::pollClipboard()
     content.files = files;
     m_phoneLink->clipboardChanged(content);
   }
-  if (files.isEmpty())
+  if (files.isEmpty() || !m_fileCopy)
     return;
 
   {
@@ -382,6 +396,15 @@ void FileShareService::handleControlMessage(const QJsonObject &message)
     if (m_mic)
       m_mic->handleControl(message);
   } else if (type == QStringLiteral("hello")) {
+    // the main computer's choice for the cursor trail applies here too
+    if (m_role == Role::Client && message.contains(QStringLiteral("trail"))) {
+      if (auto *trail = qobject_cast<CursorTrail *>(m_cursorTrail)) {
+        trail->configure(
+            message.value(QStringLiteral("trail")).toBool(),
+            QColor(message.value(QStringLiteral("trailColor")).toString())
+        );
+      }
+    }
     std::scoped_lock lock(m_stateMutex);
     m_peerName = message.value(QStringLiteral("name")).toString();
     const QString version = message.value(QStringLiteral("version")).toString().left(40).simplified();
@@ -392,7 +415,7 @@ void FileShareService::handleControlMessage(const QJsonObject &message)
             ? ""
             : ", but cannot see its paste shortcut (Accessibility permission missing there)"
     );
-  } else if (type == QStringLiteral("offer")) {
+  } else if (type == QStringLiteral("offer") && m_fileCopy) {
     QStringList names;
     for (const auto &name : message.value(QStringLiteral("names")).toArray())
       names.append(name.toString());
@@ -602,6 +625,8 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
     hello[QStringLiteral("name")] = m_localName;
     hello[QStringLiteral("version")] = QString::fromLatin1(kVersion);
     hello[QStringLiteral("paste")] = platform::pasteShortcutWatched();
+    hello[QStringLiteral("trail")] = Settings::value(Settings::Mkf::CursorTrail).toBool();
+    hello[QStringLiteral("trailColor")] = Settings::value(Settings::Mkf::CursorTrailColor).toString();
     sendControl(hello);
     sendControl(offerMessage());
     if (m_mic)
@@ -712,7 +737,7 @@ void FileShareService::controlReadLoop(const std::shared_ptr<Conn> &conn)
       if (m_role == Role::Client)
         spawn([this, message] { clientPushStream(message); });
     } else if (type == QStringLiteral("ping")) {
-      if (message.value(QStringLiteral("active")).toBool())
+      if (m_keepAwake && message.value(QStringLiteral("active")).toBool())
         platform::declareUserActivity();
     } else {
       QMetaObject::invokeMethod(this, [this, message] { handleControlMessage(message); }, Qt::QueuedConnection);

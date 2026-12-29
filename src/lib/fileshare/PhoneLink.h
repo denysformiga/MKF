@@ -51,6 +51,13 @@ class PhoneLink : public QObject
 {
   Q_OBJECT
 public:
+  //! What the user lets phones do. Call before start().
+  void allow(bool clipboard, bool power)
+  {
+    m_allowClipboard = clipboard;
+    m_allowPower = power;
+  }
+
   using SpawnFunction = std::function<void(std::function<void()>)>;
 
   PhoneLink(
@@ -74,6 +81,8 @@ public:
   void handleConnection(const std::shared_ptr<Conn> &conn, const QJsonObject &message);
 
 private:
+  bool m_allowClipboard = true;
+  bool m_allowPower = true;
   struct Phone
   {
     QString id; //!< certificate fingerprint, hex

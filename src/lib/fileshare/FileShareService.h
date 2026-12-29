@@ -91,6 +91,8 @@ private:
   QString m_localName;
 
   std::atomic<bool> m_stopping{false};
+  std::atomic<bool> m_fileCopy{true};
+  std::atomic<bool> m_keepAwake{true};
   std::atomic<int> m_activeThreads{0};
   std::unique_ptr<Listener> m_listener;
 

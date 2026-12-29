@@ -100,6 +100,23 @@ public:
     inline static const auto KeySize = QStringLiteral("security/keySize");
     inline static const auto TlsEnabled = QStringLiteral("security/tlsEnabled");
   };
+  //! MKF's own features, changed in its "Ajustes" window. All on by default.
+  struct Mkf
+  {
+    inline static const auto FileCopy = QStringLiteral("mkf/fileCopy");
+    inline static const auto Clipboard = QStringLiteral("mkf/clipboard");
+    inline static const auto Phones = QStringLiteral("mkf/phones");
+    inline static const auto PhoneClipboard = QStringLiteral("mkf/phoneClipboard");
+    inline static const auto PhonePower = QStringLiteral("mkf/phonePower");
+    inline static const auto MacMic = QStringLiteral("mkf/macMic");
+    inline static const auto KeepAwake = QStringLiteral("mkf/keepAwake");
+    inline static const auto EscapeReturns = QStringLiteral("mkf/escapeReturns");
+    inline static const auto CursorTrail = QStringLiteral("mkf/cursorTrail");
+    inline static const auto CursorTrailColor = QStringLiteral("mkf/cursorTrailColor");
+  };
+  //! the blue of the MKF icon
+  inline static const auto kMkfBlue = QStringLiteral("#2e7cdd");
+
   struct Server
   {
     inline static const auto ClipboardSize = QStringLiteral("server/clipboardSize");
@@ -271,6 +288,7 @@ private:
     , QStringLiteral("security")
     , QStringLiteral("server")
     , QStringLiteral("internalConfig")
+    , QStringLiteral("mkf")
   };
 
   inline static const QStringList m_validKeys = {
@@ -338,6 +356,16 @@ private:
     , QStringLiteral("server/mouseButton3")
     , QStringLiteral("server/mouseButton4")
     , QStringLiteral("server/mouseButton5")
+    , Mkf::FileCopy
+    , Mkf::Clipboard
+    , Mkf::Phones
+    , Mkf::PhoneClipboard
+    , Mkf::PhonePower
+    , Mkf::MacMic
+    , Mkf::KeepAwake
+    , Mkf::EscapeReturns
+    , Mkf::CursorTrail
+    , Mkf::CursorTrailColor
     , Server::SwitchDelay
     , Server::SwitchDoubleTap
     , Server::Win32KeepForeground
@@ -374,6 +402,15 @@ private:
   // When checking the default values this list contains the ones that default to true.
   inline static const QStringList m_defaultTrueValues = {
       Core::UseHooks
+    , Mkf::FileCopy
+    , Mkf::Clipboard
+    , Mkf::Phones
+    , Mkf::PhoneClipboard
+    , Mkf::PhonePower
+    , Mkf::MacMic
+    , Mkf::KeepAwake
+    , Mkf::EscapeReturns
+    , Mkf::CursorTrail
     , Gui::CloseToTray
     , Gui::CloseReminder
     , Gui::LogExpanded

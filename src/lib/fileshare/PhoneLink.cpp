@@ -416,7 +416,7 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
       QJsonObject pong;
       pong[QStringLiteral("t")] = QStringLiteral("pong");
       sendTo(phone, pong);
-    } else if (type == QStringLiteral("text")) {
+    } else if (type == QStringLiteral("text") && m_allowClipboard) {
       const QString text = message.value(QStringLiteral("text")).toString().left(kMaxTextLength);
       {
         std::scoped_lock lock(m_mutex);
@@ -433,7 +433,7 @@ void PhoneLink::controlSession(const std::shared_ptr<Conn> &conn, const QString 
     } else if (type == QStringLiteral("powerdo")) {
       // a paired phone asks the computer to sleep or hibernate
       const QString action = message.value(QStringLiteral("action")).toString();
-      const bool ok = platform::requestPower(action);
+      const bool ok = m_allowPower && platform::requestPower(action);
       LOG_INFO("phone link: %s asked to %s%s", qPrintable(phone->name), qPrintable(action), ok ? "" : " (not possible here)");
       QJsonObject reply;
       reply[QStringLiteral("t")] = QStringLiteral("powerdo");
@@ -738,6 +738,8 @@ void PhoneLink::announcePushes()
 
 void PhoneLink::clipboardChanged(const platform::ClipboardContent &content)
 {
+  if (!m_allowClipboard)
+    return;
   Clip clip;
   clip.id = newId();
   clip.created = nowMs();

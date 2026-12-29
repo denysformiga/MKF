@@ -338,6 +338,10 @@ bool systemShuttingDown()
   return g_shuttingDown;
 }
 
+void removeSendTo()
+{
+}
+
 void installSendTo(const QString &)
 {
 }
