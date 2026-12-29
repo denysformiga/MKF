@@ -101,6 +101,11 @@ bool systemShuttingDown()
   return false;
 }
 
+QString macAddressOf(const QString &)
+{
+  return {};
+}
+
 void removeSendTo()
 {
 }

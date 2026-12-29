@@ -619,6 +619,15 @@ void FileShareService::serverHandleConnection(std::shared_ptr<Conn> conn)
     m_connected = true;
     LOG_INFO("file share: connected to %s", qPrintable(conn->peerAddress()));
 
+    // remembered so the app can wake this computer later
+    if (const QString mac = platform::macAddressOf(conn->peerAddress()); !mac.isEmpty()) {
+      QFile file(Settings::settingsPath() + QStringLiteral("/peer-mac"));
+      if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        const QString name = message.value(QStringLiteral("name")).toString().left(80).simplified();
+        file.write(QStringList{mac, conn->peerAddress(), name}.join(QLatin1Char('\n')).toUtf8());
+      }
+    }
+
     QJsonObject hello;
     hello[QStringLiteral("t")] = QStringLiteral("hello");
     hello[QStringLiteral("v")] = 1;

@@ -27,6 +27,10 @@ using PasteRequestHandler = std::function<bool(const PasteTarget &target)>;
 //! shortcut interceptor. Must be called from the main thread.
 void init(PasteRequestHandler handler);
 
+//! The MAC address ("AA:BB:CC:DD:EE:FF") of a computer of the local network,
+//! given its IPv4 address. Empty if unknown, and elsewhere than on Windows.
+QString macAddressOf(const QString &address);
+
 //! Seconds since the last keyboard or mouse input on this computer, -1 if unknown.
 int secondsSinceInput();
 

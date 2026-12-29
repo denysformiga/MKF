@@ -23,7 +23,10 @@
 #include <vector>
 
 #define WIN32_LEAN_AND_MEAN
+#include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
+#include <iphlpapi.h>
 
 #include <objbase.h>
 #include <powrprof.h>
@@ -159,6 +162,18 @@ bool openClipboard()
 }
 
 } // namespace
+
+QString macAddressOf(const QString &address)
+{
+  IN_ADDR ip = {};
+  if (InetPtonW(AF_INET, address.toStdWString().c_str(), &ip) != 1)
+    return {};
+  UCHAR mac[8] = {};
+  ULONG length = sizeof(mac);
+  if (SendARP(ip.S_un.S_addr, 0, mac, &length) != NO_ERROR || length != 6)
+    return {};
+  return QString::fromLatin1(QByteArray(reinterpret_cast<const char *>(mac), 6).toHex(':').toUpper());
+}
 
 int secondsSinceInput()
 {

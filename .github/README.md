@@ -252,6 +252,13 @@ pode ser ligado ou desligado:
 
 O Mac segue a escolha do rastro quando está na versão 1.39.0 ou mais nova.
 
+## Ligar o MacBook pelo PC
+
+No menu do ícone do MKF, **Ligar o MacBook** manda pela rede o pedido para o
+Mac acordar. A opção aparece depois que o Mac se conectou uma vez. Ele precisa
+estar dormindo (não desligado), na mesma rede e de preferência na tomada, com
+**Despertar para acesso à rede** ligado.
+
 ## Instalação
 
 Baixe os instaladores na página de [Releases](https://github.com/denysformiga/MKF/releases).

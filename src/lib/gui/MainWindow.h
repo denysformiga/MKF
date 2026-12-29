@@ -114,6 +114,7 @@ private:
 
   void createMenuBar();
   void setupTrayIcon();
+  static QStringList knownPeer(); // MKF
   void applyConfig();
   void setTrayIcon();
   void handleUnrecognisedClient(const QString &clientName);
@@ -200,6 +201,7 @@ private:
   QAction *m_actionSettings = nullptr;
   QAction *m_actionStartCore = nullptr;
   QAction *m_actionMkfSettings = nullptr;  // MKF
+  QAction *m_actionWakePeer = nullptr;     // MKF
   QAction *m_actionMouseButtons = nullptr; // MKF
   QAction *m_actionRestartCore = nullptr;
   QAction *m_actionStopCore = nullptr;

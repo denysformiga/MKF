@@ -14,6 +14,7 @@
 #include "StyleUtils.h"
 
 #include "dialogs/AboutDialog.h"
+#include "WakeOnLan.h"
 #include "dialogs/MkfSettingsDialog.h"
 #include "dialogs/MouseButtonsDialog.h"
 #include "dialogs/ClientConfigDialog.h"
@@ -82,6 +83,7 @@ MainWindow::MainWindow()
       m_actionStopCore{new QAction(this)},
       m_actionShowHelp{new QAction(this)},
       m_actionMkfSettings{new QAction(this)},
+      m_actionWakePeer{new QAction(this)},
       m_actionMouseButtons{new QAction(this)},
       m_networkMonitor{new NetworkMonitor(this)}
 {
@@ -154,6 +156,20 @@ MainWindow::MainWindow()
     if ((saved || dialog.buttonsChanged()) && m_actionRestartCore->isVisible()) {
       resetCore();
     }
+  });
+
+  // MKF: wake the other computer, once it has connected at least one time
+  m_actionWakePeer->setMenuRole(QAction::NoRole);
+  connect(m_actionWakePeer, &QAction::triggered, this, [this] {
+    const QStringList peer = knownPeer();
+    if (peer.size() < 2)
+      return;
+    const bool sent = mkf::wake::send(peer.at(0), peer.at(1));
+    m_trayIcon->showMessage(
+        QStringLiteral("MKF"),
+        sent ? QStringLiteral("Pedido para acordar enviado. Ele precisa estar dormindo, na mesma rede e de preferência na tomada.")
+             : QStringLiteral("Não consegui enviar o pedido pela rede.")
+    );
   });
 
   // Setup the Instance Checking
@@ -700,6 +716,7 @@ void MainWindow::createMenuBar()
   m_menuFile->addSeparator();
   m_menuFile->addAction(m_actionQuit);
 
+  m_menuEdit->addAction(m_actionWakePeer);
   m_menuEdit->addAction(m_actionMkfSettings);
   m_menuEdit->addAction(m_actionMouseButtons);
   m_menuEdit->addAction(m_actionSettings);
@@ -718,14 +735,33 @@ void MainWindow::createMenuBar()
   setMenuBar(menuBar);
 }
 
+//! MKF: MAC address, last IP and name of the computer that connected last
+QStringList MainWindow::knownPeer()
+{
+  QFile file(Settings::settingsPath() + QStringLiteral("/peer-mac"));
+  if (!file.open(QIODevice::ReadOnly))
+    return {};
+  return QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+}
+
 void MainWindow::setupTrayIcon()
 {
   auto trayMenu = new QMenu(this);
   trayMenu->addActions(
-      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionMkfSettings, m_actionMouseButtons, m_actionMinimize, m_actionRestore,
+      {m_actionStartCore, m_actionRestartCore, m_actionStopCore, m_actionWakePeer, m_actionMkfSettings, m_actionMouseButtons, m_actionMinimize, m_actionRestore,
        m_actionTrayQuit}
   );
-  trayMenu->insertSeparator(m_actionMkfSettings);
+  trayMenu->insertSeparator(m_actionWakePeer);
+  // shown once the other computer is known
+  const auto refresh = [this] {
+    const QStringList peer = knownPeer();
+    const bool mac = peer.size() > 2 && peer.at(2).contains(QStringLiteral("Mac"), Qt::CaseInsensitive);
+    m_actionWakePeer->setText(mac ? QStringLiteral("Ligar o MacBook") : QStringLiteral("Ligar o outro computador"));
+    m_actionWakePeer->setVisible(peer.size() > 1);
+  };
+  connect(trayMenu, &QMenu::aboutToShow, this, refresh);
+  connect(m_menuEdit, &QMenu::aboutToShow, this, refresh);
+  refresh();
   trayMenu->insertSeparator(m_actionMinimize);
   trayMenu->insertSeparator(m_actionTrayQuit);
   m_trayIcon->setContextMenu(trayMenu);
