@@ -65,8 +65,8 @@ public:
   //! Copy the hook's physical key state; false until it has observed an event.
   static bool getPhysicalKeyState(BYTE keys[256]);
 
-  //! MKF: keep the side mouse buttons away from applications, they copy and paste
-  static void setEatSideButtons(bool eat);
+  //! MKF: keep remapped mouse buttons away from applications, one bit per ButtonID
+  static void setEatButtons(uint32_t buttons);
 
   static EHookResult install();
 

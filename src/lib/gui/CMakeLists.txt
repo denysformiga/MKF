@@ -63,6 +63,8 @@ add_library(${target} STATIC
   dialogs/ComputerSettingsDialog.h
   dialogs/ComputerSettingsDialog.ui
   dialogs/FingerprintDialog.cpp
+  dialogs/MouseButtonsDialog.cpp
+  dialogs/MouseButtonsDialog.h
   dialogs/FingerprintDialog.h
   dialogs/HelpDialog.cpp
   dialogs/HelpDialog.h

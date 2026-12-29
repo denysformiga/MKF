@@ -9,6 +9,7 @@
 #include "server/Server.h"
 
 #include "base/IEventQueue.h"
+#include "common/MouseButtonActions.h"
 #include "base/Log.h"
 #include "deskflow/AppUtil.h"
 #include "deskflow/Computer.h"
@@ -1080,9 +1081,17 @@ void Server::sendOptions(BaseClientProxy *client) const
   }
 
   // MKF: a setting of the app, so it also works with an external layout file
-  if (Settings::value(Settings::Server::SideButtonsCopyPaste).toBool()) {
+  namespace buttons = mkf::buttons;
+  if (buttons::configured(kButtonExtra0) == buttons::Copy && buttons::configured(kButtonExtra1) == buttons::Paste) {
+    // for a computer that still runs MKF 1.37.0
     optionsList.push_back(kOptionSideButtonsCopyPaste);
     optionsList.push_back(1);
+  }
+  for (ButtonID button = buttons::kFirstButton; button <= buttons::kLastButton; ++button) {
+    if (const auto action = buttons::configured(button); action != buttons::Default) {
+      optionsList.push_back(kOptionMouseButton2 + (button - buttons::kFirstButton));
+      optionsList.push_back(action);
+    }
   }
 
   // send the options

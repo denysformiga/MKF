@@ -42,7 +42,7 @@ static bool g_keyStateValid = false;
 static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
 static bool g_fakeServerInput = false;
-static bool g_eatSideButtons = false;
+static uint32_t g_eatButtons = 0;
 static BOOL g_isPrimary = TRUE;
 
 MSWindowsHook::~MSWindowsHook()
@@ -499,6 +499,28 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
 // events very early.  the earlier the better.
 //
 
+// MKF: the bit of the ButtonID a mouse message is about, 0 for the left button
+static uint32_t buttonBit(WPARAM wParam, int32_t data)
+{
+  switch (wParam) {
+  case WM_MBUTTONDOWN:
+  case WM_MBUTTONUP:
+  case WM_MBUTTONDBLCLK:
+    return 1u << 2;
+  case WM_RBUTTONDOWN:
+  case WM_RBUTTONUP:
+  case WM_RBUTTONDBLCLK:
+    // with swapped buttons this is the one that selects
+    return GetSystemMetrics(SM_SWAPBUTTON) ? 0 : 1u << 3;
+  case WM_XBUTTONDOWN:
+  case WM_XBUTTONUP:
+  case WM_XBUTTONDBLCLK:
+    return data == XBUTTON1 ? 1u << 4 : data == XBUTTON2 ? 1u << 5 : 0;
+  default:
+    return 0;
+  }
+}
+
 static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
 {
   switch (wParam) {
@@ -528,10 +550,9 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
   case WM_NCXBUTTONUP:
     // always relay the event.  eat it if relaying.
     PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, data);
-    // MKF: on the server's own screen a side button that copies or pastes
-    // must not also go back or forward
-    if (g_eatSideButtons && g_isPrimary && g_mode != kHOOK_DISABLE &&
-        (wParam == WM_XBUTTONDOWN || wParam == WM_XBUTTONUP || wParam == WM_XBUTTONDBLCLK)) {
+    // MKF: on the server's own screen a remapped button must not also do
+    // what it normally does
+    if (g_eatButtons != 0 && g_isPrimary && g_mode != kHOOK_DISABLE && (g_eatButtons & buttonBit(wParam, data)) != 0) {
       return true;
     }
     return (g_mode == kHOOK_RELAY_EVENTS);
@@ -634,9 +655,9 @@ static LRESULT CALLBACK mouseLLHook(int code, WPARAM wParam, LPARAM lParam)
   return CallNextHookEx(g_mouseLL, code, wParam, lParam);
 }
 
-void MSWindowsHook::setEatSideButtons(bool eat)
+void MSWindowsHook::setEatButtons(uint32_t buttons)
 {
-  g_eatSideButtons = eat;
+  g_eatButtons = buttons;
 }
 
 EHookResult MSWindowsHook::install()

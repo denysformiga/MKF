@@ -7,6 +7,7 @@
 
 #include "deskflow/Computer.h"
 #include "common/FileShareHooks.h"
+#include "common/MouseButtonActions.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/IPlatformComputer.h"
@@ -248,19 +249,20 @@ void Computer::keyUp(KeyID, KeyModifierMask, KeyButton button)
 
 void Computer::mouseDown(ButtonID button)
 {
-  if (isCopyPasteButton(button)) {
-    // Command on a Mac, Control everywhere else
+  if (isRemapped(button)) {
 #if defined(__APPLE__)
-    const KeyModifierMask mask = KeyModifierSuper;
+    const bool mac = true;
 #else
-    const KeyModifierMask mask = KeyModifierControl;
+    const bool mac = false;
 #endif
-    // a button id that no real keyboard uses
-    const KeyButton keyButton = 0x1f0;
-    const KeyID key = (button == kButtonExtra0) ? 'c' : 'v';
-    LOG_DEBUG("side button %d: %s", button, (key == 'c') ? "copy" : "paste");
-    m_computer->fakeKeyDown(key, mask, keyButton, "");
-    m_computer->fakeKeyUp(keyButton);
+    const auto shortcut = mkf::buttons::shortcut(m_buttonActions[button], mac);
+    LOG_DEBUG("mouse button %d does action 0x%08x", button, m_buttonActions[button]);
+    if (shortcut.key != 0) {
+      // a button id that no real keyboard uses
+      const KeyButton keyButton = 0x1f0;
+      m_computer->fakeKeyDown(shortcut.key, shortcut.mods, keyButton, "");
+      m_computer->fakeKeyUp(keyButton);
+    }
     return;
   }
   m_computer->fakeMouseButton(button, true);
@@ -268,15 +270,16 @@ void Computer::mouseDown(ButtonID button)
 
 void Computer::mouseUp(ButtonID button)
 {
-  if (isCopyPasteButton(button)) {
+  if (isRemapped(button)) {
     return;
   }
   m_computer->fakeMouseButton(button, false);
 }
 
-bool Computer::isCopyPasteButton(ButtonID button) const
+bool Computer::isRemapped(ButtonID button) const
 {
-  return m_sideButtonsCopyPaste && (button == kButtonExtra0 || button == kButtonExtra1);
+  return button >= mkf::buttons::kFirstButton && button <= mkf::buttons::kLastButton &&
+         m_buttonActions[button] != mkf::buttons::Default;
 }
 
 void Computer::mouseMove(int32_t x, int32_t y)
@@ -301,7 +304,7 @@ void Computer::resetOptions()
 {
   // reset options
   m_halfDuplex = 0;
-  m_sideButtonsCopyPaste = false;
+  m_buttonActions.fill(0);
 
   // let screen handle its own options
   m_computer->resetOptions();
@@ -317,7 +320,12 @@ void Computer::setOptions(const OptionsList &options)
   // update options
   for (uint32_t i = 0, n = (uint32_t)options.size(); i < n; i += 2) {
     if (options[i] == kOptionSideButtonsCopyPaste) {
-      m_sideButtonsCopyPaste = (options[i + 1] != 0);
+      if (options[i + 1] != 0) {
+        m_buttonActions[kButtonExtra0] = mkf::buttons::Copy;
+        m_buttonActions[kButtonExtra1] = mkf::buttons::Paste;
+      }
+    } else if (options[i] >= kOptionMouseButton2 && options[i] <= kOptionMouseButton5) {
+      m_buttonActions[mkf::buttons::kFirstButton + (options[i] - kOptionMouseButton2)] = options[i + 1];
     } else if (options[i] == kOptionHalfDuplexCapsLock) {
       if (options[i + 1] != 0) {
         m_halfDuplex |= KeyModifierCapsLock;

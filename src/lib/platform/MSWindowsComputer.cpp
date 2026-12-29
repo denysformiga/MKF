@@ -8,6 +8,8 @@
 
 #include "platform/MSWindowsComputer.h"
 
+#include "common/MouseButtonActions.h"
+
 #include "arch/Arch.h"
 #include "arch/win32/ArchMiscWindows.h"
 #include "arch/win32/XArchWindows.h"
@@ -395,20 +397,28 @@ void MSWindowsComputer::screensaver(bool activate)
 
 void MSWindowsComputer::resetOptions()
 {
-  m_sideButtonsCopyPaste = false;
-  MSWindowsHook::setEatSideButtons(false);
+  m_buttonActions.fill(0);
+  MSWindowsHook::setEatButtons(0);
   m_desks->resetOptions();
 }
 
 void MSWindowsComputer::setOptions(const OptionsList &options)
 {
-  for (size_t i = 0; i + 1 < options.size(); i += 2) {
-    if (options[i] == kOptionSideButtonsCopyPaste) {
-      // only the server's own screen is handled here, a client gets
-      // the keystroke from deskflow::Computer
-      m_sideButtonsCopyPaste = m_isPrimary && (options[i + 1] != 0);
-      MSWindowsHook::setEatSideButtons(m_sideButtonsCopyPaste);
+  // MKF: only the server's own screen is handled here, a client gets the
+  // keystroke from deskflow::Computer
+  if (m_isPrimary) {
+    for (size_t i = 0; i + 1 < options.size(); i += 2) {
+      if (options[i] >= kOptionMouseButton2 && options[i] <= kOptionMouseButton5) {
+        m_buttonActions[mkf::buttons::kFirstButton + (options[i] - kOptionMouseButton2)] = options[i + 1];
+      }
     }
+    uint32_t eat = 0;
+    for (size_t button = 0; button < m_buttonActions.size(); ++button) {
+      if (m_buttonActions[button] != mkf::buttons::Default) {
+        eat |= 1u << button;
+      }
+    }
+    MSWindowsHook::setEatButtons(eat);
   }
   m_desks->setOptions(options);
 }
@@ -1206,10 +1216,11 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
     m_buttons[button] = pressed;
   }
 
-  // MKF: copy and paste on this computer, the hook ate the button itself
-  if (m_sideButtonsCopyPaste && m_isOnComputer && (button == kButtonExtra0 || button == kButtonExtra1)) {
+  // MKF: a remapped button on this computer, the hook ate the button itself
+  if (m_isOnComputer && button >= mkf::buttons::kFirstButton && button <= mkf::buttons::kLastButton &&
+      m_buttonActions[button] != mkf::buttons::Default) {
     if (pressed && !ignore()) {
-      sendControlShortcut(button == kButtonExtra0 ? 'C' : 'V');
+      sendShortcut(m_buttonActions[button]);
     }
     return true;
   }
@@ -1233,25 +1244,114 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
   return true;
 }
 
-void MSWindowsComputer::sendControlShortcut(WORD virtualKey)
+// MKF: the virtual key for a key id, 0 when there is none
+static WORD virtualKeyOf(KeyID key)
 {
-  INPUT input[4] = {};
-  for (auto &i : input) {
+  if (key >= kKeyF1 && key <= kKeyF12) {
+    return static_cast<WORD>(VK_F1 + (key - kKeyF1));
+  }
+  switch (key) {
+  case kKeyBackSpace:
+    return VK_BACK;
+  case kKeyTab:
+    return VK_TAB;
+  case kKeyReturn:
+    return VK_RETURN;
+  case kKeyEscape:
+    return VK_ESCAPE;
+  case kKeyDelete:
+    return VK_DELETE;
+  case kKeyInsert:
+    return VK_INSERT;
+  case kKeyHome:
+    return VK_HOME;
+  case kKeyEnd:
+    return VK_END;
+  case kKeyPageUp:
+    return VK_PRIOR;
+  case kKeyPageDown:
+    return VK_NEXT;
+  case kKeyLeft:
+    return VK_LEFT;
+  case kKeyUp:
+    return VK_UP;
+  case kKeyRight:
+    return VK_RIGHT;
+  case kKeyDown:
+    return VK_DOWN;
+  case kKeyPrint:
+    return VK_SNAPSHOT;
+  case kKeyAudioPlay:
+    return VK_MEDIA_PLAY_PAUSE;
+  case kKeyAudioNext:
+    return VK_MEDIA_NEXT_TRACK;
+  case kKeyAudioPrev:
+    return VK_MEDIA_PREV_TRACK;
+  case kKeyAudioMute:
+    return VK_VOLUME_MUTE;
+  case kKeyAudioUp:
+    return VK_VOLUME_UP;
+  case kKeyAudioDown:
+    return VK_VOLUME_DOWN;
+  default:
+    break;
+  }
+  if (key < 0x20 || key > 0xffff || (key >= 0xe000 && key <= 0xefff)) {
+    return 0;
+  }
+  if ((key >= 'a' && key <= 'z') || (key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) {
+    // virtual key codes of letters and digits are the upper case characters
+    return static_cast<WORD>(key >= 'a' && key <= 'z' ? key - 'a' + 'A' : key);
+  }
+  const SHORT scan = VkKeyScanW(static_cast<WCHAR>(key));
+  return scan == -1 ? 0 : LOBYTE(scan);
+}
+
+void MSWindowsComputer::sendShortcut(uint32_t action)
+{
+  const auto shortcut = mkf::buttons::shortcut(action, false);
+  const WORD key = virtualKeyOf(shortcut.key);
+  LOG_DEBUG("mouse button: action 0x%08x, virtual key 0x%02x", action, key);
+  if (key == 0) {
+    return;
+  }
+
+  const auto input = [](WORD virtualKey, bool up) {
+    INPUT i = {};
     i.type = INPUT_KEYBOARD;
+    i.ki.wVk = virtualKey;
+    i.ki.wScan = static_cast<WORD>(MapVirtualKey(virtualKey, MAPVK_VK_TO_VSC));
+    i.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+    // arrows, navigation, media and Windows keys are "extended" keys
+    if ((virtualKey >= VK_PRIOR && virtualKey <= VK_DOWN) || virtualKey == VK_INSERT || virtualKey == VK_DELETE ||
+        virtualKey == VK_LWIN || (virtualKey >= VK_VOLUME_MUTE && virtualKey <= VK_MEDIA_PLAY_PAUSE)) {
+      i.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    return i;
+  };
+
+  // don't press or release a modifier the user is already holding
+  std::vector<WORD> modifiers;
+  const auto add = [&](KeyModifierMask mask, WORD virtualKey) {
+    if ((shortcut.mods & mask) != 0 && (GetAsyncKeyState(virtualKey) & 0x8000) == 0) {
+      modifiers.push_back(virtualKey);
+    }
+  };
+  add(KeyModifierControl, VK_CONTROL);
+  add(KeyModifierShift, VK_SHIFT);
+  add(KeyModifierAlt, VK_MENU);
+  add(KeyModifierSuper, VK_LWIN);
+
+  std::vector<INPUT> inputs;
+  for (const WORD m : modifiers) {
+    inputs.push_back(input(m, false));
   }
-  // don't press or release Control if the user is already holding it
-  const bool held = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
-  input[0].ki.wVk = VK_CONTROL;
-  input[1].ki.wVk = virtualKey;
-  input[2].ki.wVk = virtualKey;
-  input[2].ki.dwFlags = KEYEVENTF_KEYUP;
-  input[3].ki.wVk = VK_CONTROL;
-  input[3].ki.dwFlags = KEYEVENTF_KEYUP;
-  for (auto &i : input) {
-    i.ki.wScan = static_cast<WORD>(MapVirtualKey(i.ki.wVk, MAPVK_VK_TO_VSC));
+  inputs.push_back(input(key, false));
+  inputs.push_back(input(key, true));
+  for (auto m = modifiers.rbegin(); m != modifiers.rend(); ++m) {
+    inputs.push_back(input(*m, true));
   }
-  LOG_DEBUG("side button: control+%c", static_cast<char>(virtualKey));
-  SendInput(held ? 2 : 4, held ? input + 1 : input, sizeof(INPUT));
+  SendInput(static_cast<UINT>(inputs.size()), inputs.data(), sizeof(INPUT));
 }
 
 // here's how mouse movements are sent across the network to a client:

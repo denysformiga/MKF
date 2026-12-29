@@ -13,6 +13,7 @@
 #include "deskflow/MouseTypes.h"
 #include "deskflow/OptionTypes.h"
 
+#include <array>
 #include <string>
 
 class IClipboard;
@@ -291,8 +292,8 @@ protected:
   void leaveSecondary();
 
 private:
-  // MKF: true for a side button that copies or pastes
-  bool isCopyPasteButton(ButtonID button) const;
+  // MKF: true for a button that does something else than clicking
+  bool isRemapped(ButtonID button) const;
 
   // our platform dependent computer
   IPlatformComputer *m_computer = nullptr;
@@ -310,8 +311,8 @@ private:
   // transition (true)
   KeyModifierMask m_halfDuplex;
 
-  // MKF: the back and forward mouse buttons copy and paste
-  bool m_sideButtonsCopyPaste = false;
+  // MKF: the action of each mouse button, 0 is the button itself
+  std::array<uint32_t, 6> m_buttonActions{};
 
   // true if we're faking input on a primary computer
   bool m_fakeInput = false;

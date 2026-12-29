@@ -9,6 +9,9 @@
 #pragma once
 
 #include "deskflow/PlatformComputer.h"
+
+#include <array>
+#include <vector>
 #include "platform/MSWindowsHook.h"
 #include "platform/MSWindowsPowerManager.h"
 
@@ -169,7 +172,7 @@ private: // HACK
   bool onKey(WPARAM, LPARAM);
   bool onHotKey(WPARAM, LPARAM);
   bool onMouseButton(WPARAM, LPARAM);
-  static void sendControlShortcut(WORD virtualKey); // MKF
+  static void sendShortcut(uint32_t action); // MKF
   bool onMouseMove(int32_t x, int32_t y);
   bool onMouseWheel(int32_t xDelta, int32_t yDelta);
   bool onScreensaver(bool activated);
@@ -251,8 +254,8 @@ private:
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
 
-  // MKF: the back and forward mouse buttons copy and paste
-  bool m_sideButtonsCopyPaste = false;
+  // MKF: the action of each mouse button, 0 is the button itself
+  std::array<uint32_t, 6> m_buttonActions{};
 
   // true if hooks are not to be installed (useful for debugging)
   bool m_useHooks;

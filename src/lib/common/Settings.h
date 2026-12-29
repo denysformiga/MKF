@@ -334,6 +334,10 @@ private:
     , Server::Protocol
     , Server::RelativeMouseMoves
     , Server::SideButtonsCopyPaste
+    , QStringLiteral("server/mouseButton2")
+    , QStringLiteral("server/mouseButton3")
+    , QStringLiteral("server/mouseButton4")
+    , QStringLiteral("server/mouseButton5")
     , Server::SwitchDelay
     , Server::SwitchDoubleTap
     , Server::Win32KeepForeground

@@ -18,8 +18,8 @@ você copia arquivos em um computador e cola no outro.
   de qualquer tamanho.
 - **Envie arquivos para o celular Android** pelo botão direito do mouse, e do
   celular para o computador pelo menu Compartilhar.
-- **Botões laterais do mouse para copiar e colar**: o de voltar copia, o de
-  avançar cola.
+- **Escolha o que cada botão do mouse faz**: copiar, colar, desfazer, um
+  atalho seu e outras ações.
 - **Use o microfone do Mac no PC**: no Meet, no Teams ou ditando com Win+H.
 - **Ligue o PC pelo celular**, de casa ou de qualquer lugar, e veja se ele está
   ligado, dormindo ou desligado.
@@ -220,17 +220,22 @@ próprio site.
   função dos botões de energia) e, na BIOS, desativar "ErP Ready" e ativar
   "Power On By PCI-E" (nomes da ASUS).
 
-## Botões laterais do mouse
+## Botões do mouse
 
 Para mouses sem programa próprio. No PC (o servidor), clique com o botão direito
-no ícone do MKF e marque **Side mouse buttons: Copy and Paste** (também está no
-menu **Edit**).
+no ícone do MKF e abra **Botões do mouse…** (também está no menu **Edit**).
 
-- O botão de **voltar** copia e o de **avançar** cola: `Ctrl+C` e `Ctrl+V` no
-  Windows, `Cmd+C` e `Cmd+V` no Mac.
-- Enquanto a opção está marcada, os dois botões deixam de voltar e avançar.
-- Em um terminal, `Ctrl+C` sem texto selecionado interrompe o programa.
-- O Mac também precisa do MKF 1.37.0 ou mais novo.
+- Dá para configurar os dois botões laterais, o clique da rodinha e o botão
+  direito. O botão esquerdo não muda, para você sempre conseguir desfazer.
+- Ações: copiar, colar, recortar, desfazer, refazer, selecionar tudo, Enter,
+  Esc, Delete, voltar, avançar, abas, área de trabalho, ver janelas, captura de
+  tela, controles de mídia e volume, um atalho personalizado ou nada.
+- Apertando um botão em cima da janela, ela mostra qual é.
+- Vale no PC e nos outros computadores. No Mac, `Ctrl` vira `Command`.
+- Botões que o próprio mouse trata, como o de DPI, não chegam ao computador e
+  não podem ser configurados.
+- Um botão com ação deixa de fazer o que fazia antes.
+- O Mac precisa do MKF 1.38.0 ou mais novo (a 1.37.0 só copia e cola).
 
 ## Instalação
 
